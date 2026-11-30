@@ -212,6 +212,11 @@ links (tags-aov.v4.json → v5), and the reader's TEXT_EDITS list gets the word 
 link corrections and topic pieces in that verse move to the new word positions on each device, once. Point
 data/catalog.json and sw.js at the new file names.
 
+**Highlights:** the setting *Merkkleure* (Highlights) makes all highlight colours Light (as before), Medium or Strong.
+**Selecting past the end of a page:** while selecting words (with the mouse button held, or a finger holding a selection
+or dragging a handle), rest at the bottom of the last page on screen and the next pages turn after a moment; rest at the
+top of the first page to turn back. The selection carries on. (Not side by side.)
+
 **Copying a verse:** tap its small verse number (or the large chapter number, for verse 1). The verse is copied in the
 translation it is printed in, beside it its reference in that translation's own book name and numbering and the
 translation's name, e.g. "Johannes 3:16 (AOV)". Side by side, the number on each side copies that side's verse.
