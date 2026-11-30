@@ -217,6 +217,15 @@ data/catalog.json and sw.js at the new file names.
 or dragging a handle), rest at the bottom of the last page on screen and the next pages turn after a moment; rest at the
 top of the first page to turn back. The selection carries on. (Not side by side.)
 
+**Confessions (library shelf "Confessions & Doctrine"):** nine books, built by build/confessions.py from the files in
+sources/confessions/ (python3 build/confessions.py sources/confessions <app folder>; needs pip install pymupdf):
+the Three Forms of Unity in Afrikaans (Nederlandse Geloofsbelydenis, Heidelbergse Kategismus, Dordtse Leerreëls; text
+of the Gereformeerde Kerke in Suid-Afrika, with their footnoted proof texts) and in English (Belgic Confession and Canons
+of Dort in the text of the Reformed (Dutch) Church in America, the Heidelberg Catechism in Schaff's English with the
+Lord's Days added; Philip Schaff, Creeds of Christendom III, 1877, via CCEL; public domain), and the Westminster
+Confession, Larger and Shorter Catechisms with proof texts (SWORD module "Westminster", reformed.org; public domain).
+Every Bible reference is a link that opens the verse in the reader. The shelf stands in order of date.
+
 **Copying a verse:** tap its small verse number (or the large chapter number, for verse 1). The verse is copied in the
 translation it is printed in, beside it its reference in that translation's own book name and numbering and the
 translation's name, e.g. "Johannes 3:16 (AOV)". Side by side, the number on each side copies that side's verse.

@@ -734,7 +734,9 @@ function buildShelf(){
   const place=(grp,w)=>{ if(cur.length&&curW+GAP+w>room) endRow(); curW+=(cur.length?GAP:0)+w; cur.push(grp); };
   for(const [sid,books] of groups){ if(!books.length) continue;
     if(ST.s.pack==='own') endRow();
-    books.sort((a,z)=>(a.author||'').localeCompare(z.author||'')||(a.title||'').localeCompare(z.title||''));
+    // confessions stand in the order they were written (the Three Forms of Unity, then Westminster); other shelves by author
+    const yr=b=>parseInt(b.year)||9999;
+    books.sort(sid==='confessions'?(a,z)=>yr(a)-yr(z)||(a.title||'').localeCompare(z.title||''):(a,z)=>(a.author||'').localeCompare(z.author||'')||(a.title||'').localeCompare(z.title||''));
     let row=[], width=0, firstRow=true;
     const total=books.reduce((s,b)=>s+spineW(b)+1,0);
     if(cur.length&&curW+GAP+Math.min(total,room)>room) endRow();
