@@ -18,6 +18,7 @@
   },
   {
    "id": "belydenis-ngb",
+   "spine": "Brès",
    "title": "Die Nederlandse Geloofsbelydenis",
    "short": "Nederlandse Geloofsbelydenis",
    "subtitle": "Die regsinnige Christelike belydenis van die Nederlandse kerke",
@@ -32,6 +33,7 @@
   },
   {
    "id": "belydenis-hk",
+   "spine": "Ursinus",
    "title": "Die Heidelbergse Kategismus",
    "short": "Heidelbergse Kategismus",
    "subtitle": "Leerboek en troosboek",
@@ -46,6 +48,7 @@
   },
   {
    "id": "belydenis-dl",
+   "spine": "Dordrecht",
    "title": "Die Dordtse Leerreëls",
    "short": "Dordtse Leerreëls",
    "subtitle": "Die beslissing van die Nasionale Sinode van Dordrecht oor die vyf leerstellings van die Remonstrante",
@@ -60,6 +63,7 @@
   },
   {
    "id": "confession-belgic",
+   "spine": "Brès",
    "title": "The Belgic Confession",
    "short": "Belgic Confession",
    "subtitle": "The text of the Reformed (Dutch) Church in America",
@@ -74,6 +78,7 @@
   },
   {
    "id": "confession-heidelberg",
+   "spine": "Ursinus",
    "title": "The Heidelberg Catechism",
    "short": "Heidelberg Catechism",
    "subtitle": "As printed by Philip Schaff",
@@ -88,6 +93,7 @@
   },
   {
    "id": "confession-dort",
+   "spine": "Dort",
    "title": "The Canons of Dort",
    "short": "Canons of Dort",
    "subtitle": "The text of the Reformed (Dutch) Church in America",
@@ -102,8 +108,9 @@
   },
   {
    "id": "westminster-confession",
+   "spine": "Westminster",
    "title": "The Westminster Confession of Faith",
-   "short": "Westminster Confession",
+   "short": "Confession of Faith",
    "subtitle": "With proof texts",
    "author": "Westminster Assembly",
    "year": "1646",
@@ -116,6 +123,7 @@
   },
   {
    "id": "westminster-larger",
+   "spine": "Westminster",
    "title": "The Westminster Larger Catechism",
    "short": "Larger Catechism",
    "subtitle": "With proof texts",
@@ -130,6 +138,7 @@
   },
   {
    "id": "westminster-shorter",
+   "spine": "Westminster",
    "title": "The Westminster Shorter Catechism",
    "short": "Shorter Catechism",
    "subtitle": "With proof texts",
