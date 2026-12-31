@@ -1141,7 +1141,7 @@ const UI={
   cover:'Cover',cvBook:'Book',library:'Library',depth:'{p}% of the Bible behind you \u00b7 {q}% ahead',
   a5tip:'Your A5 Bible\u2019s density \u2014 click to return to it',settings:'Settings',
   loadingTr:'Fetching the {x}\u2026',loadingX:'Fetching the cross-references\u2026',
-  notSaved:'The {x} is not on this device yet. Connect to the internet once and choose it again; after that it works offline.',
+  notSaved:'The {x} is not on this device yet. Connect to the internet once and choose it again; after that it works offline.',loadServer:'The {x} could not be loaded: the site answered with error {s}. Check that the file is on the site.',loadBad:'The {x} could not be loaded: what the site sent is not the Bible file (perhaps a mobile-data or login page). Try again on another connection.',
   notSavedX:'The cross-references are not on this device yet. Connect to the internet once and switch them on again.',
   noData:'The Bible text could not be fetched. Connect to the internet once so it can be saved on this device.',
   needServer:'This copy has to be opened from its web address (or use the single-file travel copy).',
@@ -1189,7 +1189,7 @@ const UI={
   cover:'Band',cvBook:'Boek',library:'Biblioteek',depth:'{p}% van die Bybel agter jou \u00b7 {q}% nog voor',
   a5tip:'Die digtheid van jou A5-Bybel \u2014 klik om terug te keer',settings:'Instellings',
   loadingTr:'Die {x} word gehaal\u2026',loadingX:'Die kruisverwysings word gehaal\u2026',
-  notSaved:'Die {x} is nog nie op hierdie toestel nie. Koppel een keer aan die internet en kies dit weer; daarna werk dit sonder internet.',
+  notSaved:'Die {x} is nog nie op hierdie toestel nie. Koppel een keer aan die internet en kies dit weer; daarna werk dit sonder internet.',loadServer:'Die {x} kon nie gelaai word nie: die webwerf het met fout {s} geantwoord. Kontroleer dat die lêer op die webwerf is.',loadBad:'Die {x} kon nie gelaai word nie: wat die webwerf gestuur het, is nie die Bybellêer nie (dalk ’n mobiele-data- of aanmeldbladsy). Probeer weer op ’n ander verbinding.',
   notSavedX:'Die kruisverwysings is nog nie op hierdie toestel nie. Koppel een keer aan die internet en skakel dit weer aan.',
   noData:'Die Bybelteks kon nie gehaal word nie. Koppel een keer aan die internet sodat dit op hierdie toestel gestoor kan word.',
   needServer:'Hierdie kopie moet van sy webadres oopgemaak word (of gebruik die enkel-l\u00eaer-reiskopie).',
@@ -1279,7 +1279,22 @@ busy(L.opening); await frame();
    device. The single-file travel copy carries everything inside itself instead. */
 let CAT, D, X=null, firstX=null, EMBD=null;
 const TEXT={}, EMB=document.getElementById('bibledata');
-async function getJSON(url){ const r=await fetch(url); if(!r.ok) throw new Error(url+' '+r.status); return r.json(); }
+/* Reading a data file. If what arrives cannot be read (the server answers with an error, or the copy kept on this
+   device is not the real file, e.g. a mobile-data or login page kept under its name), the kept copy is deleted and the
+   file is fetched fresh from the site once more. The error then says which: e.status (server), e.bad (not the file),
+   or neither (no connection). */
+async function getJSON(url){
+  const once=async opt=>{ const r=await fetch(url,opt);
+    if(!r.ok){ const e=new Error(url+' '+r.status); e.status=r.status; throw e; }
+    const t=await r.text(); try{ return JSON.parse(t); }catch(x){ const e=new Error(url+' is not a data file'); e.bad=true; throw e; } };
+  try{ return await once(); }
+  catch(e){
+    if(typeof caches==='undefined'||location.protocol==='file:') throw e;
+    try{ const c=await caches.open('bybel-app'); await c.delete(new URL(url,location.href).href,{ignoreSearch:true}); }catch(x){}
+    return await once({cache:'reload'});
+  }
+}
+const loadFailMsg=(e,label)=>(e&&e.status?L.loadServer.replace('{s}',e.status):e&&e.bad?L.loadBad:L.notSaved).replace('{x}',label);
 try{
   if(EMB&&EMB.textContent.trim()){
     if(typeof DecompressionStream==='undefined') throw new Error('no DecompressionStream');
@@ -1313,7 +1328,7 @@ async function ensureTr(t){
   if(BIB[t].ot&&!await ensureTr(BIB[t].ot)) return false;
   const b=BIB[t]; busy(L.loadingTr.replace('{x}',b.label));
   try{ const j=await getJSON(b.file); if(j.d) Object.assign(NUM[t],numberFor(t,j.d)); NUM[t].t=j.t; if(j.g) NUM[t].g=j.g; ORD.clear(); if(t==='orig') applyAccents(); shareOT(); return true; }
-  catch(e){ console.warn(e); busy(null); alert(L.notSaved.replace('{x}',b.label)); return false; }
+  catch(e){ console.warn(e); busy(null); alert(loadFailMsg(e,b.label)); return false; }
 }
 async function ensureX(){
   if(X) return true; busy(L.loadingX);
@@ -4245,11 +4260,30 @@ function driveHTML(){
 const PLANKEY='bybel-beplanner-v1';
 function plannerData(){ try{ const p=JSON.parse(localStorage.getItem(PLANKEY)||'null'); if(!p) return null;
   return {v:1,days:p.days||{},studies:p.studies||{},tasks:p.tasks||{},time:p.time||{},clients:p.clients||null}; }catch(e){ return null; } }
+/* A day's ticks merge field by field (each field the value that changed last; ft holds the times), and only one timer
+   may be running: the same mergeDay and oneRunning as in beplanner.html; keep the two alike. */
+const PLAN_DAY_FIELDS=['mode','b.w','b.g','b.p','m.w','m.g','m.s'];
+const planGet=(r,f)=>{ const [a,b]=f.split('.'); return b?(r[a]||{})[b]:r[a]; };
+const planSet=(r,f,v)=>{ const [a,b]=f.split('.'); if(b){ r[a]=r[a]||{}; if(v===undefined) delete r[a][b]; else r[a][b]=v; } else if(v!==undefined) r[a]=v; };
+function planMergeDay(a,b){
+  if(!a) return b; if(!b) return a;
+  const tm=(r,f)=>r.ft?(r.ft[f]||0):(r.t||0), out={mode:'gewoon',b:{},m:{},ft:{}};
+  for(const f of PLAN_DAY_FIELDS){ const ta=tm(a,f), tb=tm(b,f); planSet(out,f,planGet(tb>ta?b:a,f)); out.ft[f]=Math.max(ta,tb); }
+  out.t=Math.max(a.t||0,b.t||0); return out;
+}
+function planOneRunning(time){
+  const run=Object.entries(time).filter(([,e])=>e&&!e.del&&e.b&&!e.e).sort((x,y)=>x[1].b.localeCompare(y[1].b)); let n=0;
+  for(let i=0;i<run.length-1;i++){ const [id,e]=run[i]; time[id]=Object.assign({},e,{e:run[i+1][1].b,t:Date.now()}); n++; }
+  return n;
+}
 function mergePlanner(inc){ let n=0, cur={v:1,days:{},studies:{},tasks:{},time:{},clients:null,set:{}};
   try{ Object.assign(cur,JSON.parse(localStorage.getItem(PLANKEY)||'{}')); }catch(e){}
-  for(const m of ['days','studies','tasks','time']){ cur[m]=cur[m]||{};
+  cur.days=cur.days||{};
+  for(const k in inc.days||{}){ const a=cur.days[k], m=planMergeDay(a,inc.days[k]); if(JSON.stringify(m)!==JSON.stringify(a)){ cur.days[k]=m; n++; } }
+  for(const m of ['studies','tasks','time']){ cur[m]=cur[m]||{};
     for(const k in inc[m]||{}){ const a=cur[m][k], b=inc[m][k]; if(!a||(b.t||0)>(a.t||0)){ cur[m][k]=b; n++; } } }
   if(inc.clients&&(!cur.clients||(inc.clients.t||0)>(cur.clients.t||0))) cur.clients=inc.clients;
+  planOneRunning(cur.time);
   try{ localStorage.setItem(PLANKEY,JSON.stringify(cur)); }catch(e){}
   return n; }
 function notesData(){ saveNotes();
