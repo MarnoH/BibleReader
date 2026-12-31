@@ -253,6 +253,22 @@ Lord's Days added; Philip Schaff, Creeds of Christendom III, 1877, via CCEL; pub
 Confession, Larger and Shorter Catechisms with proof texts (SWORD module "Westminster", reformed.org; public domain).
 Every Bible reference is a link that opens the verse in the reader. The shelf stands in order of date.
 
+**On the text (questions, notes and prayers):** select words and tap the note button in the colour bar (or **+ New** in
+the tab **On text / By teks** of the notes panel). Choose **Question**, **Note** or **Prayer** on the card (it starts with
+the kind used last); the selected words stand folded at the top of the card on one line, tap them to read them all. The
+words are kept with it (translation, verses, first and last word). The tab filters by kind and by open or done; a
+question is answered, a prayer is marked answered (with how God answered), a note just stays. Beside the verse number: ?
+for an open question, a dot for a note, a small cross for an open prayer. Open prayers also show in the planner under
+*Bid vandag*, answered ones in its *Ebenhaëser* journal. Questions from before keep working as questions.
+
+**Rich text in the notes:** the typed part of a chapter note or a sermon can be bold, italic, in the six text colours of
+the Bible, or highlighted (the bar under Type/Pen/Erase while typing). Pasted text comes in plain. **Undo** undoes the
+last thing done, typed or drawn. A note keeps its plain text as well, for search and for older copies of the app.
+
+**Notes on a phone:** the handle at the top of the notes sheet is larger, and the arrow beside the pin pulls the sheet up
+nearly to the top (and down again). *Notes open (phone)* in the settings chooses how far the sheet opens: half, nearly
+full, or as it was left.
+
 **Copying a verse:** tap its small verse number (or the large chapter number, for verse 1). The verse is copied in the
 translation it is printed in, beside it its reference in that translation's own book name and numbering and the
 translation's name, e.g. "Johannes 3:16 (AOV)". Side by side, the number on each side copies that side's verse.

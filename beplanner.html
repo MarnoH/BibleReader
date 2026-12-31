@@ -108,6 +108,13 @@ body[data-view=vandag] #pToday, body[data-view=rolle] #pRoles, body[data-view=ty
 .stat b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:22px;font-weight:600;line-height:1.2}
 .stat span{font-size:11.5px;color:var(--ink-soft)}
 .empty{color:var(--ink-soft);font-size:13px;padding:6px 0}
+.prays{display:flex;flex-direction:column;gap:6px}
+.pray{display:flex;flex-direction:column;padding:8px 10px;border-radius:8px;background:var(--paper);border:1px solid var(--hair-soft);text-decoration:none;color:var(--ink)}
+.pray b{font-weight:500}
+.pray span{font-size:12px;color:var(--ink-soft)}
+.ebe{border-top:1px solid var(--hair-soft);padding:8px 0;display:flex;flex-direction:column;gap:2px}
+.ebe b{font-weight:500}
+.ebe .ans{font-family:"Source Serif 4",Georgia,serif;font-style:italic;color:var(--ink-soft)}
 
 details.role{border-top:1px solid var(--hair-soft)}
 details.role:first-of-type{border-top:0}
@@ -310,7 +317,12 @@ if(!LINKED){
     :'The planner is only on a device linked to Google Drive. Connect Google Drive in the Bible\u2019s settings (<b>Aa</b>) and sync once.')
     +'</p><p><a href="./">'+(af?'\u2190 Terug na die Bybel':'\u2190 Back to the Bible')+'</a></p></main>';
 } else (function(){
-const KEY='bybel-beplanner-v1', REGKEY='bybel-leesregister-v1';
+const KEY='bybel-beplanner-v1', REGKEY='bybel-leesregister-v1', QKEY='bybel-vrae-v1';
+/* Prayers are written in the Bible, on the words that gave rise to them (By teks → Gebed). Open ones are prayed here under
+   "Pray today"; answered ones form the Ebenezer journal ("Hitherto hath the LORD helped us", 1 Sam 7:12). */
+let PRAY=[];
+function loadPray(){ try{ const q=JSON.parse(localStorage.getItem(QKEY)||'[]'); PRAY=Array.isArray(q)?q.filter(x=>x&&x.k==='g'):[]; }catch(e){ PRAY=[]; } }
+loadPray();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -389,7 +401,7 @@ const T={
   sFaith:'getroue dae', sStudies:'studies', sHours:'ure di\u00e9 week',
   inbox:'Inmandjie', inboxSub:'Nog sonder rol', newTask:'Nuwe taak\u2026', add:'Voeg by', openTasks:' oop', studiesDone:' studies',
   baseGroup:'Basis \u00b7 elke dag', noTasks:'Geen oop take nie.', doneTasks:' klaar', otherParty:'Ander party: ',
-  forToday:'Vir vandag', remove:'Verwyder', moveTo:'Skuif na\u2026', other:'Ander', none:'\u2014',
+  forToday:'Vir vandag', openPray:'oop gebede', openPray1:'oop gebed', morePray:'meer in die Bybel (By teks)', eben:'Ebenha\u00ebser', ebenVerse:'\u201cTot hiertoe het die HERE ons gehelp.\u201d 1 Sam. 7:12', ebenNone:'Verhoorde gebede kom hier. Merk \u2019n gebed in die Bybel (By teks) as verhoor.', remove:'Verwyder', moveTo:'Skuif na\u2026', other:'Ander', none:'\u2014',
   timeTitle:'Tydregister', from:'Van', to:'Tot', role:'Rol', client:'Kli\u00ebnt', allRoles:'Alle rolle', allClients:'Alle kli\u00ebnte',
   csv:'CSV', addEntry:'+ Inskrywing', clients:'Kli\u00ebnte', clientsHint:'Een per lyn of geskei met kommas.', saveClients:'Stoor kli\u00ebnte',
   colDate:'Datum', colTime:'Tyd', colMin:'Min', colNote:'Nota', total:'Totaal', perClient:'Per kli\u00ebnt', noEntries:'Geen inskrywings in hierdie tydperk nie.',
@@ -428,7 +440,7 @@ const T={
   sFaith:'faithful days', sStudies:'studies', sHours:'hours this week',
   inbox:'Inbox', inboxSub:'No role yet', newTask:'New task\u2026', add:'Add', openTasks:' open', studiesDone:' studies',
   baseGroup:'Base \u00b7 every day', noTasks:'No open tasks.', doneTasks:' done', otherParty:'Other party: ',
-  forToday:'For today', remove:'Remove', moveTo:'Move to\u2026', other:'Other', none:'\u2014',
+  forToday:'For today', openPray:'open prayers', openPray1:'open prayer', morePray:'more in the Bible (On text)', eben:'Ebenezer', ebenVerse:'\u201cHitherto hath the LORD helped us.\u201d 1 Sam. 7:12', ebenNone:'Answered prayers come here. Mark a prayer in the Bible (On text) as answered.', remove:'Remove', moveTo:'Move to\u2026', other:'Other', none:'\u2014',
   timeTitle:'Time log', from:'From', to:'To', role:'Role', client:'Client', allRoles:'All roles', allClients:'All clients',
   csv:'CSV', addEntry:'+ Entry', clients:'Clients', clientsHint:'One per line or separated by commas.', saveClients:'Save clients',
   colDate:'Date', colTime:'Time', colMin:'Min', colNote:'Note', total:'Total', perClient:'Per client', noEntries:'No entries in this period.',
@@ -580,7 +592,11 @@ function studyCard(d,p){
 }
 function prayCard(p){
   const people=[]; if(p&&!p.w0) p.slots.forEach(s=>people.push(rParty(s.role))); else people.push(rParty('kind'));
-  return '<div class="card"><div class="chead"><h2>'+esc(L.prayToday)+'</h2></div><div class="chips">'+people.map(x=>'<span class="chip">'+esc(cap(x))+'</span>').join('')+'</div><div class="quiet">'+esc(L.prayMotto)+'</div></div>';
+  const open=PRAY.filter(q=>!q.done&&(q.q||'').trim()).sort((a,b)=>(b.u||'').localeCompare(a.u||''));
+  let pr='';
+  if(open.length){ pr='<div class="prays">'+open.slice(0,4).map(q=>'<a class="pray" href="./?r='+(+q.r)+'"><b>'+esc(q.q.trim().slice(0,140))+'</b><span>'+esc(q.ref||(q.quote?'\u201c'+q.quote.slice(0,48)+'\u2026\u201d':''))+'</span></a>').join('')+'</div>';
+    if(open.length>4) pr+='<div class="quiet">+ '+(open.length-4)+' '+esc(L.morePray)+'</div>'; }
+  return '<div class="card"><div class="chead"><h2>'+esc(L.prayToday)+'</h2>'+(open.length?'<span class="quiet">'+open.length+' '+esc(open.length===1?L.openPray1:L.openPray)+'</span>':'')+'</div><div class="chips">'+people.map(x=>'<span class="chip">'+esc(cap(x))+'</span>').join('')+'</div>'+pr+'<div class="quiet">'+esc(L.prayMotto)+'</div></div>';
 }
 function chunkCard(d){
   const list=todays(d);
@@ -602,6 +618,13 @@ function statsRow(d){
 
 /* ---------- Roles ---------- */
 const OPEN=new Set(JSON.parse(sessionStorage.getItem('bp-open')||'[]'));
+function ebenCard(){
+  const done=PRAY.filter(q=>q.done).sort((a,b)=>(b.done||'').localeCompare(a.done||''));
+  let h='<div class="card" id="eben"><div class="chead"><h2>'+esc(L.eben)+'</h2><span class="quiet">'+done.length+'</span></div><p class="motto" style="margin:0">'+esc(L.ebenVerse)+'</p>';
+  if(!done.length) h+='<p class="empty">'+esc(L.ebenNone)+'</p>';
+  h+=done.map(q=>'<div class="ebe"><div class="quiet">'+esc(fmtShort(q.done))+' '+q.done.slice(0,4)+(q.ref?' \u00b7 <a href="./?r='+(+q.r)+'">'+esc(q.ref)+'</a>':'')+'</div><b>'+esc((q.q||'').trim())+'</b>'+((q.a||'').trim()?'<div class="ans">'+esc(q.a.trim())+'</div>':'')+'</div>').join('');
+  return h+'</div>';
+}
 function renderRoles(){
   const all=tasks();
   let h='<div class="card"><div class="chead"><h2>'+esc(L.inbox)+'</h2><span class="quiet">'+esc(L.inboxSub)+'</span></div>';
@@ -613,6 +636,7 @@ function renderRoles(){
   h+='<div class="dayh">'+esc(L.baseGroup)+'</div>'+roleBlock('kind',all);
   GRID.forEach((g,i)=>{ h+='<div class="dayh">'+esc(L.days[i])+' \u00b7 '+esc(g[S.set.lang==='en'?1:0])+'</div>'+roleBlock(g[2],all)+roleBlock(g[3],all); });
   h+='</div>';
+  h+=ebenCard();
   $('pRoles').innerHTML=h;
 }
 function roleBlock(id,all){
@@ -862,8 +886,9 @@ addEventListener('wheel',e=>{
 addEventListener('storage',e=>{
   if(e.key===KEY){ load(); renderAll(); }
   else if(e.key===REGKEY){ loadReg(); renderAll(); }
+  else if(e.key===QKEY){ loadPray(); renderAll(); }
 });
-addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ loadReg(); renderAll(); } });
+addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ loadReg(); loadPray(); renderAll(); } });
 
 /* ---------- words on the page ---------- */
 function setLang(){
