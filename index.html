@@ -402,9 +402,9 @@ body.phone #trbtn{padding:4px 7px;font-size:13px}
 .lg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:11.5px;color:var(--soft)}
 .lg i{display:inline-block;width:15px;height:12px;border:1px solid var(--line);vertical-align:middle}
 #resume{font-family:var(--serif);font-size:15px;border:1px solid var(--line)}
-#regbtn,#libbtn,#cmpbtn{display:flex;align-items:center;gap:7px;text-decoration:none;font-family:var(--serif);font-size:15px}
-#regbtn svg,#libbtn svg,#cmpbtn svg{width:17px;height:17px}
-body.phone #regbtn span,body.phone #libbtn span,body.phone #cmpbtn span{display:none}
+#regbtn,#libbtn,#cmpbtn,#planbtn{display:flex;align-items:center;gap:7px;text-decoration:none;font-family:var(--serif);font-size:15px}
+#regbtn svg,#libbtn svg,#cmpbtn svg,#planbtn svg{width:17px;height:17px}
+body.phone #regbtn span,body.phone #libbtn span,body.phone #cmpbtn span,body.phone #planbtn span{display:none}
 #home svg{width:20px;height:20px;display:block}
 
 /* ---------- notes ---------- */
@@ -1145,7 +1145,7 @@ const UI={
   notSavedX:'The cross-references are not on this device yet. Connect to the internet once and switch them on again.',
   noData:'The Bible text could not be fetched. Connect to the internet once so it can be saved on this device.',
   needServer:'This copy has to be opened from its web address (or use the single-file travel copy).',
-  register:'Reading register',planner:'Planner',home:'Bookshelf',resume:'Continue',chRead:' chapters read',of:' of ',
+  register:'Reading register',planner:'Planner',trFail:'{x} could not be shown on this device, so the page stays as it was. Please send this message along:',home:'Bookshelf',resume:'Continue',chRead:' chapters read',of:' of ',
   vRead:'Times read',vRecency:'Last read',vVerses:'Verses',vBinary:'Read',
   lgWeek:'week',lgMonth:'month',lgQuarter:'quarter',lgYear:'year',lgNever:'never',lgShort:'short',lgLong:'long',lgUnread:'unread',lgRead:'read',
   timesRead:'\u00d7 read, last ',notRead:'not read yet',verses_:' verses',
@@ -1193,7 +1193,7 @@ const UI={
   notSavedX:'Die kruisverwysings is nog nie op hierdie toestel nie. Koppel een keer aan die internet en skakel dit weer aan.',
   noData:'Die Bybelteks kon nie gehaal word nie. Koppel een keer aan die internet sodat dit op hierdie toestel gestoor kan word.',
   needServer:'Hierdie kopie moet van sy webadres oopgemaak word (of gebruik die enkel-l\u00eaer-reiskopie).',
-  register:'Leesregister',planner:'Beplanner',home:'Boekrak',resume:'Lees verder',chRead:' hoofstukke gelees',of:' van ',
+  register:'Leesregister',planner:'Beplanner',trFail:'{x} kon nie op hierdie toestel gewys word nie, dus bly die bladsy soos dit was. Stuur asseblief hierdie boodskap aan:',home:'Boekrak',resume:'Lees verder',chRead:' hoofstukke gelees',of:' van ',
   vRead:'Keer gelees',vRecency:'Laas gelees',vVerses:'Versetal',vBinary:'Gelees',
   lgWeek:'week',lgMonth:'maand',lgQuarter:'kwartaal',lgYear:'jaar',lgNever:'nooit',lgShort:'kort',lgLong:'lank',lgUnread:'ongelees',lgRead:'gelees',
   timesRead:'\u00d7 gelees, laas ',notRead:'nog nie gelees nie',verses_:' verse',
@@ -1897,7 +1897,19 @@ function fitSettings(){
 async function setSetting(k,v){
   if(k==='cols') v=+v;
   if(S[k]===v) return;
+  const was=S[k];
   S[k]=v; persist();
+  // A translation that cannot be set on this device goes back to the one before, and says why (instead of leaving the
+  // menu on the new one and the page on the old one).
+  if(k==='tr'||k==='par'){
+    try{ await relayout(k==='tr'||k==='par'); }
+    catch(e){ console.error(e); S[k]=was; persist(); busy(null);
+      try{ await relayout(true); }catch(x){ console.error(x); }
+      alert(L.trFail.replace('{x}',(BIB[v]||{}).label||v)+'\n\n'+((e&&(e.stack||e.message))||e).toString().slice(0,400)); }
+    if(k==='tr') updateBack();
+    if(shelfOpen()){ buildShelf(); chromeForShelf(true); }
+    buildSettings(); return;
+  }
   if(k==='theme'){ document.documentElement.dataset.theme=v; nBody.querySelectorAll('.sheet').forEach(drawSheet); if(typeof pzSheet==='function') pzSheet(); }
   else if(k==='lang'){ L=UI[v]; document.documentElement.lang=v; show(CUR.spread,0); updateBack(); labelChrome(); labelNotes(); labelMarkbar(); renderNotes(true); drawPalbar(); }
   else if(k==='folio'){ updateFolios(); scheduleCounts(); }
@@ -4722,7 +4734,9 @@ if(firstRun){
   persist();
 }
 pzSheet(); if((S.pz!=='off'||S.pzLab)&&!SG.heb){ ensureStrongs().then(ok=>{ if(ok) relayout(true); }); }
-await relayout(true);
+// a translation left chosen by an earlier failed switch must not stop the app opening: fall back to the AOV
+try{ await relayout(true); }
+catch(e){ console.error(e); if(S.tr!=='aov'||S.par!=='off'){ S.tr='aov'; S.par='off'; persist(); busy(null); await relayout(true); } else throw e; }
 updateTop();
 openShelf();
 renderNotes(true);
