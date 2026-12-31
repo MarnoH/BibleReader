@@ -65,6 +65,30 @@ home.html, privacy.html, terms.html, page.css   the app's homepage, privacy poli
 A phone downloads the program, the numbering and the AOV when it is installed. Another translation or the
 cross-references are downloaded the first time they are chosen, and kept on the phone after that.
 
+## The planner (beplanner.html)
+
+The calendar button on the bookshelf opens the planner. Like the link tools, it shows only on a device connected to
+Google Drive that has synced at least once (only the Google project's testers can connect); elsewhere the page says so.
+The planner is one base (Kind van God: Word, prayer, a psalm, every day) and
+14 roles, each studied once a week, two a day (morning and evening): Sunday Lidmaat/Ouderling, Monday Man/Pa, Tuesday
+Student/Seun, Wednesday Baas/Dienskneg, Thursday Burger/Rentmeester, Friday Broer/Vriend, Saturday Getuie/Heerser.
+Week 1 is Sunday 3 January 2027 (52 weeks, then the cycle starts again); Week 0 (five framing studies) runs from the
+evening of 31 December 2026 to 2 January 2027.
+
+- **Today**: the base (Word ticks itself when the reading register has a reading on that day), the day's two studies
+  (Notes holds the four questions: given, love, prayer, one step; Begin starts the timer), whom to pray for, at most three
+  chunks for the day, and running totals (faithful days, studies done of 728, hours this week). *Minimum faithful day*
+  shrinks the page to one chapter, prayer for one, one small step; it counts as a faithful day.
+- **Roles**: an inbox and each role's own tasks; the star puts a task among today's three.
+- **Time**: every timer run and hand-made entry, filtered by dates, role and client, with a CSV export (opens in Excel).
+  Clients are edited at the bottom of that page; a client is asked only for the Baas and Dienskneg roles.
+- **Keys**: T timer, N capture, 1 2 3 tick a chunk, M minimum day, [ ] previous/next day, Home today, V R Y the three
+  views, ? the list. The mouse's sideways thumb wheel turns the days. In Logi Options+ the MX Master's buttons or Actions
+  Ring can send these keys.
+
+The planner is kept in the browser (`bybel-beplanner-v1`); the Bible's **Sync now** carries it in `bybel-notas.json`
+(each record with the time it last changed; the later change wins), and **More → Save backup** makes a file of it.
+
 ## The library
 
 `boeke.html` has its own bookshelves, reader and reading-time log, kept apart from the Bible and its register.
@@ -186,7 +210,7 @@ Open the address in Chrome, tap **⋮** and choose **Install app** or **Add to H
 
 ## Updating
 
-- Program changes: upload the new `index.html` / `leesregister.html`. Phones show "’n Nuwe weergawe is gereed · Herlaai".
+- Program changes: upload the new `index.html` / `leesregister.html` / `beplanner.html`. Phones show "’n Nuwe weergawe is gereed · Herlaai".
 - Texts never change in place: a corrected text gets a new name (`aov.v2.json`) and a new line in `data/catalog.json`.
 
 ## Your data

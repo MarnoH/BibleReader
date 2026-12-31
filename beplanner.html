@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beplanner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#d3d0c8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131211" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bybel">
+<style>
+@font-face{font-family:"Source Serif 4";src:url(fonts/SourceSerif4-Regular.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Source Serif 4";src:url(fonts/SourceSerif4-It.woff2) format("woff2");font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:"Source Serif 4";src:url(fonts/SourceSerif4-Semibold.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+:root{
+  color-scheme:light dark;
+  --paper:#EFEFEA; --surface:#F7F7F3; --surface-2:#E6E7E0;
+  --ink:#1C2A33; --ink-soft:#56636D; --hair:#C9CAC2; --hair-soft:#DEDFD8;
+  --rubric:#9B2C22; --accent:#1E4B6B; --accent-soft:#DCE4E8; --on-accent:#F2F3EF;
+  --bar:#1C2A33; --on-bar:#F2F3EF; --warm:#E0A458;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --paper:#15191C; --surface:#1C2125; --surface-2:#242A2F;
+    --ink:#E6E7E1; --ink-soft:#9AA3AA; --hair:#343B41; --hair-soft:#272D32;
+    --rubric:#D2685C; --accent:#7FB1CD; --accent-soft:#253540; --on-accent:#0E1316;
+    --bar:#E6E7E1; --on-bar:#15191C;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;padding-top:env(safe-area-inset-top,0px);background:var(--paper);color:var(--ink);
+  font:400 14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-variant-numeric:tabular-nums}
+.serif,h1,h2,h3{font-family:"Source Serif 4","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+button{cursor:pointer;background:var(--paper);border:1px solid var(--hair);border-radius:6px;padding:6px 10px;min-height:36px}
+button:hover{background:var(--surface-2)}
+:is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--rubric);outline-offset:1px}
+input,select,textarea{background:var(--surface);border:1px solid var(--hair);border-radius:6px;padding:6px 8px;min-height:36px}
+.quiet{color:var(--ink-soft);font-size:12.5px}
+.linkish{background:none;border:0;padding:4px 2px;color:var(--ink-soft);text-decoration:underline;text-underline-offset:2px;min-height:0}
+.linkish:hover{background:none;color:var(--ink)}
+
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 18px;padding:12px 18px 10px;border-bottom:1px solid var(--hair);background:var(--paper);position:sticky;top:0;z-index:20}
+.who{flex:1;min-width:220px}
+.tobible{font-size:12.5px;color:var(--ink-soft);text-decoration:none}
+.tobible:hover{color:var(--ink)}
+h1{font-size:24px;font-weight:600;margin:2px 0 0;line-height:1.15}
+.datebar{display:flex;align-items:center;gap:6px}
+.datebar .d{min-width:190px;text-align:center}
+.datebar .d b{display:block;font-weight:600}
+.datebar .d span{font-size:12px;color:var(--ink-soft)}
+.tabs{display:flex;gap:0;border:1px solid var(--hair);border-radius:8px;overflow:hidden}
+.tabs button{border:0;border-radius:0;border-right:1px solid var(--hair);background:var(--paper)}
+.tabs button:last-child{border-right:0}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.hbtns{display:flex;gap:6px}
+
+main{max-width:1240px;margin:0 auto;padding:14px 18px 170px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.pane{display:none;flex-direction:column;gap:14px;min-width:0}
+body[data-view=vandag] #pToday, body[data-view=rolle] #pRoles, body[data-view=tyd] #pTime{display:flex}
+@media (min-width:960px){
+  main{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+  body[data-view=vandag] #pRoles, body[data-view=rolle] #pToday{display:flex}
+  body[data-view=tyd] main{grid-template-columns:minmax(0,1fr)}
+  .phoneonly{display:none!important}
+}
+@media (max-width:959px){ .deskonly{display:none!important}
+  header{display:grid;grid-template-columns:1fr auto;align-items:start}
+  .hbtns{grid-row:1;grid-column:2}
+  .datebar{grid-column:1/-1;justify-content:center}
+  .datebar .d{min-width:0;flex:1} }
+
+.motto{font-family:"Source Serif 4",Georgia,serif;font-style:italic;color:var(--ink-soft);margin:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--surface-2);border-radius:10px}
+.seg button{border:0;border-radius:7px;background:transparent;color:var(--ink-soft);min-height:40px}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card h2{font-size:18px;font-weight:600;margin:0}
+.chead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.item{display:flex;align-items:center;gap:12px;min-height:46px;padding:4px 2px;border-top:1px solid var(--hair-soft)}
+.item:first-of-type{border-top:0}
+.tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--hair);background:transparent;padding:0;min-height:0}
+.tick.sq{border-radius:5px}
+.tick[aria-pressed=true]{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 4px var(--accent-soft)}
+.item .txt{flex:1;display:flex;flex-direction:column;min-width:0}
+.item .txt b{font-weight:600}
+.item .txt span{font-size:12px;color:var(--ink-soft)}
+.item.struck .txt b{text-decoration:line-through;color:var(--ink-soft)}
+.auto{font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:9px;padding:0 6px}
+.slot{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--paper);border:1px solid var(--hair-soft)}
+.slot.now{background:var(--accent-soft);border-color:transparent}
+.slot .lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}
+.slot .who2{font-weight:600;font-size:15px}
+.slot .refs{font-size:12.5px}
+.slot .acts{display:flex;gap:6px;align-items:center}
+.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.primary:hover{background:var(--accent);filter:brightness(1.08)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 12px;border-radius:16px;background:var(--accent-soft);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-family:"Source Serif 4",Georgia,serif;font-size:22px;font-weight:600;line-height:1.2}
+.stat span{font-size:11.5px;color:var(--ink-soft)}
+.empty{color:var(--ink-soft);font-size:13px;padding:6px 0}
+
+details.role{border-top:1px solid var(--hair-soft)}
+details.role:first-of-type{border-top:0}
+details.role>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer;padding:4px 2px}
+details.role>summary::-webkit-details-marker{display:none}
+details.role>summary::before{content:"›";color:var(--ink-soft);width:12px;transition:transform .15s}
+details.role[open]>summary::before{transform:rotate(90deg)}
+details.role .body{padding:2px 0 10px 22px;display:flex;flex-direction:column;gap:6px}
+.dayh{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin:10px 0 0}
+.badge{font-size:11.5px;color:var(--ink-soft);margin-left:auto;white-space:nowrap}
+.task{display:flex;align-items:center;gap:8px;min-height:40px}
+.task .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.task select{min-height:30px;padding:2px 4px;font-size:12px;max-width:120px}
+.iconbtn{min-height:32px;min-width:32px;padding:2px 6px;border-color:transparent;background:transparent;color:var(--ink-soft)}
+.iconbtn:hover{color:var(--ink);background:var(--surface-2)}
+.iconbtn[aria-pressed=true]{color:var(--warm)}
+.addrow{display:flex;gap:6px}
+.addrow input{flex:1;min-width:0}
+
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--hair-soft);vertical-align:top}
+th{font-size:11.5px;color:var(--ink-soft);font-weight:600}
+td.num,th.num{text-align:right}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--surface-2)}
+.tscroll{overflow-x:auto}
+.filters{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:3px}
+.field>label{font-size:11px;color:var(--ink-soft)}
+
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:0 10px calc(8px + env(safe-area-inset-bottom,0px));pointer-events:none}
+#timer{pointer-events:auto;max-width:620px;margin:0 auto 6px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:14px;background:var(--bar);color:var(--on-bar);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#timer .tw{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+#timer .tw span{font-size:11.5px;opacity:.75}
+#timer .tw b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#timer .el{font-family:"Source Serif 4",Georgia,serif;font-size:20px}
+#timer .dot{width:9px;height:9px;border-radius:50%;background:var(--warm);flex:none}
+#timer.idle .dot{background:transparent;border:1.5px solid var(--on-bar);opacity:.6}
+.round{width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;border:0;display:flex;align-items:center;justify-content:center;flex:none}
+.round.light{background:var(--on-bar);color:var(--bar)}
+.round.acc{background:var(--warm);color:#1C2A33}
+#nav{pointer-events:auto;max-width:620px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--hair);border-radius:12px}
+#nav button{border:0;background:transparent;min-height:44px;font-size:12.5px;color:var(--ink-soft);border-radius:12px}
+#nav button[aria-pressed=true]{color:var(--accent);font-weight:600}
+@media (min-width:960px){ #nav{display:none} }
+
+dialog{border:1px solid var(--hair);border-radius:14px;background:var(--surface);color:var(--ink);padding:16px;width:min(520px,calc(100vw - 24px));box-shadow:0 20px 50px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,14,18,.45)}
+dialog h3{margin:0 0 10px;font-size:18px}
+dialog form{display:flex;flex-direction:column;gap:10px}
+dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog .btns{display:flex;justify-content:flex-end;gap:8px;margin-top:4px;flex-wrap:wrap}
+dialog textarea{min-height:64px;resize:vertical}
+dialog .q label{font-weight:600;font-size:13px}
+.kbd{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;border:1px solid var(--hair);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--paper)}
+#snack{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--bar);color:var(--on-bar);padding:8px 14px;border-radius:10px;z-index:40;display:none;font-size:13.5px}
+#snack.on{display:block}
+@media print{ #dock,header .hbtns,.tabs{display:none} }
+</style>
+</head>
+<body data-view="vandag">
+
+<header>
+  <div class="who">
+    <a class="tobible" href="./" data-t="toBible"></a>
+    <h1 data-t="h1"></h1>
+  </div>
+  <div class="datebar">
+    <button type="button" class="iconbtn" id="prev" data-ta="aPrev">&#8249;</button>
+    <div class="d"><b id="dlabel"></b><span id="wlabel"></span></div>
+    <button type="button" class="iconbtn" id="next" data-ta="aNext">&#8250;</button>
+    <button type="button" class="linkish" id="today" data-t="btnToday"></button>
+  </div>
+  <div class="tabs deskonly" id="tabs">
+    <button type="button" data-v="vandag" data-t="tabToday"></button>
+    <button type="button" data-v="tyd" data-t="tabTime"></button>
+  </div>
+  <div class="hbtns">
+    <button type="button" id="keys" class="deskonly" data-ta="aKeys">?</button>
+    <button type="button" id="menu" data-t="btnMenu"></button>
+  </div>
+</header>
+
+<main>
+  <section class="pane" id="pToday"></section>
+  <section class="pane" id="pRoles"></section>
+  <section class="pane" id="pTime"></section>
+</main>
+
+<div id="dock">
+  <div id="timer" class="idle">
+    <span class="dot"></span>
+    <div class="tw"><span id="tsub"></span><b id="tmain"></b></div>
+    <span class="el" id="tel"></span>
+    <button type="button" class="round light" id="tbtn"></button>
+    <button type="button" class="round acc" id="capbtn" data-ta="aCapture"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <nav id="nav">
+    <button type="button" data-v="vandag" data-t="tabToday"></button>
+    <button type="button" data-v="rolle" data-t="tabRoles"></button>
+    <button type="button" data-v="tyd" data-t="tabTime"></button>
+    <button type="button" data-go="boeke.html" data-t="tabLibrary"></button>
+  </nav>
+</div>
+<div id="snack" role="status"></div>
+
+<dialog id="dCap"><form method="dialog" id="fCap">
+  <h3 data-t="capTitle"></h3>
+  <input name="x" required autocomplete="off" data-tp="capPh">
+  <div class="row2">
+    <div class="field"><label data-t="lblRole"></label><select name="r" class="rolesel" data-inbox="1"></select></div>
+    <label style="display:flex;align-items:center;gap:8px;padding-top:16px"><input type="checkbox" name="y" style="min-height:0"><span data-t="capToday"></span></label>
+  </div>
+  <div class="btns"><button value="cancel" formnovalidate data-t="btnCancel"></button><button value="ok" class="primary" data-t="btnSave"></button></div>
+</form></dialog>
+
+<dialog id="dTimer"><form method="dialog" id="fTimer">
+  <h3 data-t="tmTitle"></h3>
+  <div class="row2">
+    <div class="field"><label data-t="lblRole"></label><select name="r" class="rolesel" data-other="1"></select></div>
+    <div class="field"><label data-t="lblClient"></label><select name="c" class="clientsel"></select></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label data-t="lblProject"></label><input name="p" autocomplete="off"></div>
+    <div class="field"><label data-t="lblNote"></label><input name="n" autocomplete="off"></div>
+  </div>
+  <div class="btns"><button value="cancel" formnovalidate data-t="btnCancel"></button><button value="ok" class="primary" data-t="btnStart"></button></div>
+</form></dialog>
+
+<dialog id="dEntry"><form method="dialog" id="fEntry">
+  <h3 data-t="enTitle"></h3>
+  <div class="row2">
+    <div class="field"><label data-t="lblDate"></label><input type="date" name="d" required></div>
+    <div class="field"><label data-t="lblRole"></label><select name="r" class="rolesel" data-other="1"></select></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label data-t="lblFrom"></label><input type="time" name="b" required></div>
+    <div class="field"><label data-t="lblTo"></label><input type="time" name="e"></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label data-t="lblClient"></label><select name="c" class="clientsel"></select></div>
+    <div class="field"><label data-t="lblProject"></label><input name="p" autocomplete="off"></div>
+  </div>
+  <div class="field"><label data-t="lblNote"></label><input name="n" autocomplete="off"></div>
+  <div class="btns"><button value="del" formnovalidate id="enDel" data-t="btnDelete"></button><span style="flex:1"></span><button value="cancel" formnovalidate data-t="btnCancel"></button><button value="ok" class="primary" data-t="btnSave"></button></div>
+</form></dialog>
+
+<dialog id="dStudy"><form method="dialog" id="fStudy">
+  <h3 id="stTitle"></h3>
+  <p class="quiet" id="stSub" style="margin:-6px 0 4px"></p>
+  <div class="field q"><label data-t="q1"></label><textarea name="q1"></textarea></div>
+  <div class="field q"><label data-t="q2"></label><textarea name="q2"></textarea></div>
+  <div class="field q"><label data-t="q3"></label><textarea name="q3"></textarea></div>
+  <div class="field q"><label data-t="q4"></label><textarea name="q4"></textarea></div>
+  <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="done" style="min-height:0"><span data-t="stDone"></span></label>
+  <div class="btns"><button value="cancel" formnovalidate data-t="btnCancel"></button><button value="ok" class="primary" data-t="btnSave"></button></div>
+</form></dialog>
+
+<dialog id="dPick"><form method="dialog">
+  <h3 data-t="pickTitle"></h3>
+  <div id="pickList" style="display:flex;flex-direction:column;gap:2px;max-height:55vh;overflow:auto"></div>
+  <div class="btns"><button value="cancel" data-t="btnClose"></button></div>
+</form></dialog>
+
+<dialog id="dMenu"><form method="dialog">
+  <h3 data-t="btnMenu"></h3>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="tabs" id="langseg" style="align-self:flex-start"><button type="button" data-l="af" lang="af">Afrikaans</button><button type="button" data-l="en" lang="en">English</button></div>
+    <button type="button" id="mExport" data-t="btnExport"></button>
+    <button type="button" id="mImport" data-t="btnImport"></button>
+    <button type="button" id="mKeys" data-t="mKeys"></button>
+    <p class="quiet" data-t="noteStore"></p>
+  </div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <div class="btns"><button value="cancel" data-t="btnClose"></button></div>
+</form></dialog>
+
+<dialog id="dKeys"><form method="dialog">
+  <h3 data-t="mKeys"></h3>
+  <table id="keyTable"></table>
+  <p class="quiet" data-t="keysMouse"></p>
+  <div class="btns"><button value="cancel" data-t="btnClose"></button></div>
+</form></dialog>
+
+<script>
+/* ============================================================================
+   Beplanner — the callings planner beside the Bible.
+   One child of God (the base, every day) and 14 roles, each studied once a week: two a day, morning and evening.
+   Week 1 is Sunday 3 January 2027; Week 0 (five framing studies) runs from 31 December 2026 to 2 January 2027.
+   Everything is kept in this browser under one key; the Bible's "Sync now" carries it to Google Drive with the notes.
+   Each record carries t (when it last changed, ms); a removed record stays as {del:1,t} so that a sync removes it too.
+   ============================================================================ */
+/* Only on a device linked to Google Drive (connected in the Bible's settings and synced at least once); elsewhere the
+   page says so and leads back to the Bible. The same rule decides whether the Bible shows the planner's button. */
+const LINKED=(()=>{ try{ const g=JSON.parse(localStorage.getItem('bybel-gdrive-v1')||'{}'); return !!(g.on&&g.last&&g.last['bybel-notas.json']); }catch(e){ return false; } })();
+if(!LINKED){
+  const af=!/^en/.test(((JSON.parse(localStorage.getItem('bybel-beplanner-v1')||'{}').set)||{}).lang||'af');
+  document.body.innerHTML='<main style="display:block;max-width:520px;padding:48px 22px"><h1>'+(af?'Beplanner':'Planner')+'</h1><p>'+(af
+    ?'Die beplanner is net op \u2019n toestel wat aan Google Drive gekoppel is. Koppel Google Drive in die Bybel se instellings (<b>Aa</b>) en sinkroniseer een keer.'
+    :'The planner is only on a device linked to Google Drive. Connect Google Drive in the Bible\u2019s settings (<b>Aa</b>) and sync once.')
+    +'</p><p><a href="./">'+(af?'\u2190 Terug na die Bybel':'\u2190 Back to the Bible')+'</a></p></main>';
+} else (function(){
+const KEY='bybel-beplanner-v1', REGKEY='bybel-leesregister-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const parse=s=>{ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays=(s,n)=>{ const d=parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const now=()=>Date.now();
+const live=o=>o&&!o.del;
+
+/* ---------- the plan ---------- */
+const START='2027-01-03';             // Sunday, week 1 day 1
+const WEEKS=52;
+// [id, af name, en name, af other party, en other party, [[shown, OSIS], …]]
+const ROLE_LIST=[
+ ['kind','Kind van God','Child of God','God die Vader','God the Father',[['Rom 8:14–17','Rom.8.14'],['Gal 4:4–7','Gal.4.4'],['1 Joh 4:7–19','1John.4.7']]],
+ ['lidmaat','Lidmaat','Church member','ouderlinge, predikant','elders, minister',[['Heb 13:17','Heb.13.17'],['Ef 4:11–16','Eph.4.11']]],
+ ['ouderling','Ouderling','Elder','gemeente','congregation',[['1 Pet 5:1–4','1Pet.5.1'],['Hand 20:28–31','Acts.20.28']]],
+ ['man','Man','Husband','vrou','wife',[['Ef 5:25–33','Eph.5.25'],['1 Pet 3:7','1Pet.3.7']]],
+ ['pa','Pa','Father','kinders','children',[['Ef 6:1–4','Eph.6.1'],['Deut 6:6–9','Deut.6.6']]],
+ ['student','Student','Student','PRTS, dosente','PRTS, lecturers',[['Spr 1:1–7','Prov.1.1'],['2 Tim 2:15','2Tim.2.15']]],
+ ['seun','Seun','Son','ouers, skoonouers','parents, parents-in-law',[['Eks 20:12','Exod.20.12'],['Ef 6:2–3','Eph.6.2']]],
+ ['baas','Baas','Employer','werkers','workers',[['Ef 6:9','Eph.6.9'],['Kol 4:1','Col.4.1']]],
+ ['dienskneg','Dienskneg','Servant','kliënte','clients',[['Kol 3:22–25','Col.3.22'],['Ef 6:5–8','Eph.6.5']]],
+ ['burger','Burger','Citizen','owerheid','authorities',[['Rom 13:1–7','Rom.13.1'],['1 Tim 2:1–2','1Tim.2.1']]],
+ ['rentmeester','Rentmeester','Steward','liggaam, tyd, geld, gawes','body, time, money, gifts',[['Spr 3:9–10','Prov.3.9'],['1 Kor 6:19–20','1Cor.6.19']]],
+ ['broer','Broer','Brother','naaste','neighbour',[['Luk 10:25–37','Luke.10.25'],['1 Joh 3:16–18','1John.3.16']]],
+ ['vriend','Vriend','Friend','vriende','friends',[['Spr 17:17','Prov.17.17'],['Spr 27:17','Prov.27.17']]],
+ ['getuie','Getuie','Witness','die wêreld','the world',[['Matt 28:18–20','Matt.28.18'],['1 Pet 3:15','1Pet.3.15']]],
+ ['heerser','Heerser','Ruler','skepping wat toevertrou is','creation entrusted',[['Gen 1:26–28','Gen.1.26'],['Ps 8','Ps.8.1']]]
+];
+const ROLES={}; ROLE_LIST.forEach(r=>ROLES[r[0]]={id:r[0],af:r[1],en:r[2],paf:r[3],pen:r[4],refs:r[5]});
+const WORK_ROLES=['baas','dienskneg'];
+// day of week (0 = Sunday) → [af theme, en theme, morning role, evening role]
+const GRID=[
+ ['Kerk','Church','lidmaat','ouderling'],
+ ['Huis','Home','man','pa'],
+ ['Onder gesag','Under authority','student','seun'],
+ ['Werk','Work','baas','dienskneg'],
+ ['Owerheid en besit','Authority and possessions','burger','rentmeester'],
+ ['Naaste','Neighbour','broer','vriend'],
+ ['Wêreld','World','getuie','heerser']
+];
+// Week 0: date → [morning study, evening study] (null = no study in that slot)
+const W0={
+ '2026-12-31':[null,1], '2027-01-01':[2,3], '2027-01-02':[4,5]
+};
+const W0S={
+ 1:['Kind van God: aangeneem, eerste liefgehê','Child of God: adopted, loved first',[['Rom 8:14–17','Rom.8.14'],['Gal 4:4–7','Gal.4.4'],['1 Joh 4:7–19','1John.4.7']]],
+ 2:['Liefde: die doel van elke rol','Love: the aim of every role',[['Deut 6:4–9','Deut.6.4'],['Matt 22:34–40','Matt.22.34'],['1 Kor 13','1Cor.13.1'],['Gal 5:6, 13–14','Gal.5.6']]],
+ 3:['Vertrou met die hele hart; wysheid bo alles','Trust with all the heart; wisdom above all',[['Spr 3:1–26','Prov.3.1'],['Kol 2:1–10','Col.2.1'],['Fil 3:7–14','Phil.3.7']]],
+ 4:['Geplant, vrug op sy tyd, vir die Here','Planted, fruit in season, unto the Lord',[['Ps 1','Ps.1.1'],['Joh 15:1–11','John.15.1'],['Kol 3:17, 23–24','Col.3.17']]],
+ 5:['Volhard in gebed; moenie verslap nie','Continue in prayer; faint not',[['Kol 4:2','Col.4.2'],['Fil 4:6–7','Phil.4.6'],['Heb 12:1–13','Heb.12.1']]]
+};
+const DEFAULT_CLIENTS=[];   // clients are typed in on the device (Tyd → Kliënte), never written into this public file
+
+/* ---------- words ---------- */
+const T={
+ af:{
+  title:'Beplanner', h1:'Beplanner', toBible:'\u2190 Bybel', btnToday:'Vandag', aPrev:'Vorige dag', aNext:'Volgende dag',
+  tabToday:'Vandag', tabRoles:'Rolle', tabTime:'Tyd', tabLibrary:'Biblioteek', btnMenu:'Meer', aKeys:'Sleutels', aCapture:'Vang op',
+  days:['Sondag','Maandag','Dinsdag','Woensdag','Donderdag','Vrydag','Saterdag'],
+  months:['Januarie','Februarie','Maart','April','Mei','Junie','Julie','Augustus','September','Oktober','November','Desember'],
+  mshort:['Jan','Feb','Mrt','Apr','Mei','Jun','Jul','Aug','Sep','Okt','Nov','Des'],
+  week:'Week', of:' van ', week0:'Week 0 \u00b7 grondslag', before:'Voor die plan', cycle:'siklus ',
+  motto:'Vertrou op die HERE met jou hele hart.', mottoRef:'Spr. 3:5',
+  normal:'Gewone dag', minimum:'Minimum getroue dag',
+  base:'Kind van God', everyDay:'Elke dag', woord:'Woord', woordSub:'Leesregister', gebed:'Gebed', gebedSub:'Vaste tye \u00b7 gebedsmuur',
+  psalm:'Psalm', psalmSub:'Lees of sing \u2019n psalm', fromReg:'uit register', openReg:'Leesregister', openBible:'Lees',
+  study:'Studie', morning:'Oggend', evening:'Aand', begin:'Begin', notes:'Notas', done:'Klaar',
+  studyN:'Studie ', fourQ:'Gegee \u00b7 Liefde (1 Kor. 13:4\u20137) \u00b7 Gebed \u00b7 Een stap',
+  noStudy:'Geen studie in hierdie gleuf nie.', planStarts:'Die plan begin op 31 Desember 2026 (Week 0) en 3 Januarie 2027 (Week 1).',
+  prayToday:'Bid vandag', prayMotto:'\u201cVolhard in die gebed en waak daarin met danksegging.\u201d Kol. 4:2',
+  chunks:'Drie stukke', atMost3:'Hoogstens 3', pickChunk:'+ Kies uit lys', noChunks:'Nog niks vir vandag nie. Kies tot drie take uit jou rolle.',
+  minVerse:'\u201c\u2026sodat julle nie moeg word en verslap in julle siele nie.\u201d', minRef:'Heb. 12:3 \u00b7 \u2019n Minimum dag tel as \u2019n getroue dag.',
+  min1:'Lees een hoofstuk', min2:'Bid vir een', min3:'Een klein stap', min3sub:'Kies een uit jou stukke',
+  sFaith:'getroue dae', sStudies:'studies', sHours:'ure di\u00e9 week',
+  inbox:'Inmandjie', inboxSub:'Nog sonder rol', newTask:'Nuwe taak\u2026', add:'Voeg by', openTasks:' oop', studiesDone:' studies',
+  baseGroup:'Basis \u00b7 elke dag', noTasks:'Geen oop take nie.', doneTasks:' klaar', otherParty:'Ander party: ',
+  forToday:'Vir vandag', remove:'Verwyder', moveTo:'Skuif na\u2026', other:'Ander', none:'\u2014',
+  timeTitle:'Tydregister', from:'Van', to:'Tot', role:'Rol', client:'Kli\u00ebnt', allRoles:'Alle rolle', allClients:'Alle kli\u00ebnte',
+  csv:'CSV', addEntry:'+ Inskrywing', clients:'Kli\u00ebnte', clientsHint:'Een per lyn of geskei met kommas.', saveClients:'Stoor kli\u00ebnte',
+  colDate:'Datum', colTime:'Tyd', colMin:'Min', colNote:'Nota', total:'Totaal', perClient:'Per kli\u00ebnt', noEntries:'Geen inskrywings in hierdie tydperk nie.',
+  running:'loop', idle:'Tydhouer', idleSub:'Niks loop nie', startT:'Begin tydhouer', stopT:'Stop tydhouer',
+  capTitle:'Vang op', capPh:'Wat moet onthou of gedoen word?', capToday:'Vir vandag', lblRole:'Rol', lblClient:'Kli\u00ebnt', lblProject:'Projek', lblNote:'Nota',
+  lblDate:'Datum', lblFrom:'Van', lblTo:'Tot', btnCancel:'Kanselleer', btnSave:'Stoor', btnStart:'Begin', btnDelete:'Verwyder', btnClose:'Maak toe',
+  tmTitle:'Begin tydhouer', enTitle:'Tydinskrywing', inboxOpt:'Inmandjie (nog geen rol)', otherOpt:'Ander',
+  q1:'Gegee \u2014 Wat het God my hier gegee?', q2:'Liefde \u2014 Wat vra die liefde? (1 Kor. 13:4\u20137)', q3:'Gebed \u2014 Waarvoor bid ek?', q4:'Een stap \u2014 Wat is een konkrete stap?',
+  stDone:'Studie klaar', pickTitle:'Kies vir vandag', pickNone:'Geen oop take nie. Voeg eers \u2019n taak by \u2019n rol of in die inmandjie.', full:'Daar is reeds drie stukke vir vandag.',
+  btnExport:'Stoor rugsteun', btnImport:'Laai rugsteun', mKeys:'Sleutels en muis',
+  noteStore:'Die beplanner word in hierdie blaaier gestoor. \u201cSinkroniseer nou\u201d in die Bybel se instellings neem dit saam na Google Drive; of stoor \u2019n rugsteun.',
+  keys:[['T','Tydhouer begin of stop'],['N','Vang \u2019n taak of nota op'],['1 2 3','Merk stuk 1, 2 of 3'],['M','Gewone of minimum dag'],['[  ]','Vorige of volgende dag'],['Home','Terug na vandag'],['V  R  Y','Vandag, Rolle, Tyd'],['?','Hierdie lys']],
+  keysMouse:'Muis: die duimwiel (sywaarts rol) blaai deur die dae. In Logi Options+ kan die gebaarknoppie en die Actions Ring aan hierdie sleutels gekoppel word.',
+  loaded:' rekords saamgevoeg.', badFile:'Daardie l\u00eaer is nie \u2019n beplanner-rugsteun nie.', saved:'Gestoor', started:'Tydhouer begin', stopped:'Tydhouer gestop',
+  storeFail:'Hierdie blaaier wil nie plaaslik stoor nie. Stoor \u2019n rugsteun voor jy die bladsy toemaak.',
+  csvHead:'datum,begin,einde,minute,rol,klient,projek,nota'
+ },
+ en:{
+  title:'Planner', h1:'Planner', toBible:'\u2190 Bible', btnToday:'Today', aPrev:'Previous day', aNext:'Next day',
+  tabToday:'Today', tabRoles:'Roles', tabTime:'Time', tabLibrary:'Library', btnMenu:'More', aKeys:'Keys', aCapture:'Capture',
+  days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+  months:['January','February','March','April','May','June','July','August','September','October','November','December'],
+  mshort:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+  week:'Week', of:' of ', week0:'Week 0 \u00b7 foundations', before:'Before the plan', cycle:'cycle ',
+  motto:'Trust in the LORD with all thine heart.', mottoRef:'Prov. 3:5',
+  normal:'Ordinary day', minimum:'Minimum faithful day',
+  base:'Child of God', everyDay:'Every day', woord:'Word', woordSub:'Reading register', gebed:'Prayer', gebedSub:'Fixed times \u00b7 prayer wall',
+  psalm:'Psalm', psalmSub:'Read or sing a psalm', fromReg:'from register', openReg:'Register', openBible:'Read',
+  study:'Study', morning:'Morning', evening:'Evening', begin:'Begin', notes:'Notes', done:'Done',
+  studyN:'Study ', fourQ:'Given \u00b7 Love (1 Cor. 13:4\u20137) \u00b7 Prayer \u00b7 One step',
+  noStudy:'No study in this slot.', planStarts:'The plan starts on 31 December 2026 (Week 0) and 3 January 2027 (Week 1).',
+  prayToday:'Pray today', prayMotto:'\u201cContinue in prayer, and watch in the same with thanksgiving.\u201d Col. 4:2',
+  chunks:'Three chunks', atMost3:'At most 3', pickChunk:'+ Pick from list', noChunks:'Nothing for today yet. Pick up to three tasks from your roles.',
+  minVerse:'\u201c\u2026lest ye be wearied and faint in your minds.\u201d', minRef:'Heb. 12:3 \u00b7 A minimum day counts as a faithful day.',
+  min1:'Read one chapter', min2:'Pray for one', min3:'One small step', min3sub:'Pick one of your chunks',
+  sFaith:'faithful days', sStudies:'studies', sHours:'hours this week',
+  inbox:'Inbox', inboxSub:'No role yet', newTask:'New task\u2026', add:'Add', openTasks:' open', studiesDone:' studies',
+  baseGroup:'Base \u00b7 every day', noTasks:'No open tasks.', doneTasks:' done', otherParty:'Other party: ',
+  forToday:'For today', remove:'Remove', moveTo:'Move to\u2026', other:'Other', none:'\u2014',
+  timeTitle:'Time log', from:'From', to:'To', role:'Role', client:'Client', allRoles:'All roles', allClients:'All clients',
+  csv:'CSV', addEntry:'+ Entry', clients:'Clients', clientsHint:'One per line or separated by commas.', saveClients:'Save clients',
+  colDate:'Date', colTime:'Time', colMin:'Min', colNote:'Note', total:'Total', perClient:'Per client', noEntries:'No entries in this period.',
+  running:'running', idle:'Timer', idleSub:'Nothing running', startT:'Start timer', stopT:'Stop timer',
+  capTitle:'Capture', capPh:'What must be remembered or done?', capToday:'For today', lblRole:'Role', lblClient:'Client', lblProject:'Project', lblNote:'Note',
+  lblDate:'Date', lblFrom:'From', lblTo:'To', btnCancel:'Cancel', btnSave:'Save', btnStart:'Start', btnDelete:'Delete', btnClose:'Close',
+  tmTitle:'Start timer', enTitle:'Time entry', inboxOpt:'Inbox (no role yet)', otherOpt:'Other',
+  q1:'Given \u2014 What has God given me here?', q2:'Love \u2014 What does love require? (1 Cor. 13:4\u20137)', q3:'Prayer \u2014 What do I pray for?', q4:'One step \u2014 What is one concrete step?',
+  stDone:'Study done', pickTitle:'Pick for today', pickNone:'No open tasks. First add a task to a role or the inbox.', full:'There are already three chunks for today.',
+  btnExport:'Save backup', btnImport:'Load backup', mKeys:'Keys and mouse',
+  noteStore:'The planner is stored in this browser. \u201cSync now\u201d in the Bible\u2019s settings takes it along to Google Drive; or save a backup.',
+  keys:[['T','Start or stop the timer'],['N','Capture a task or note'],['1 2 3','Tick chunk 1, 2 or 3'],['M','Ordinary or minimum day'],['[  ]','Previous or next day'],['Home','Back to today'],['V  R  Y','Today, Roles, Time'],['?','This list']],
+  keysMouse:'Mouse: the thumb wheel (sideways scroll) moves through the days. In Logi Options+ the gesture button and the Actions Ring can be mapped to these keys.',
+  loaded:' records merged.', badFile:'That file is not a planner backup.', saved:'Saved', started:'Timer started', stopped:'Timer stopped',
+  storeFail:'This browser will not store anything locally. Save a backup before you close the page.',
+  csvHead:'date,start,end,minutes,role,client,project,note'
+ }
+};
+
+/* ---------- state ---------- */
+const blank=()=>({v:1,days:{},studies:{},tasks:{},time:{},clients:{list:DEFAULT_CLIENTS.slice(),t:0},set:{lang:'af'}});
+let S=blank();
+function load(){
+  S=blank();
+  try{ const p=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(p) for(const k of ['days','studies','tasks','time']) S[k]=p[k]||{};
+    if(p&&p.clients&&Array.isArray(p.clients.list)) S.clients=p.clients;
+    if(p&&p.set) Object.assign(S.set,p.set);
+  }catch(e){ console.warn('planner data unreadable',e); }
+}
+let warned=false;
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify(S)); }
+  catch(e){ if(!warned){ warned=true; alert(L.storeFail); } }
+}
+let REG={};
+function loadReg(){ try{ const p=JSON.parse(localStorage.getItem(REGKEY)||'null'); REG=(p&&p.log)||{}; }catch(e){ REG={}; } }
+const regOn=d=>{ for(const k in REG) if(REG[k].includes(d)) return true; return false; };
+
+load(); loadReg();
+let L=T[S.set.lang]||T.af;
+const TODAY=()=>iso(new Date());
+let DAY=TODAY();
+let VIEW=matchMedia('(min-width:960px)').matches?'vandag':'vandag';
+
+/* ---------- helpers on the plan ---------- */
+const rName=id=>id&&ROLES[id]?ROLES[id][S.set.lang==='en'?'en':'af']:(id==='ander'?L.otherOpt:'');
+const rParty=id=>ROLES[id]?ROLES[id][S.set.lang==='en'?'pen':'paf']:'';
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+const refLinks=refs=>refs.map(r=>'<a href="./?ref='+r[1]+'">'+esc(r[0])+'</a>').join(' \u00b7 ');
+const dayDiff=d=>Math.round((parse(d)-parse(START))/864e5);
+function planFor(d){
+  if(W0[d]) return {w0:true,label:L.week0,slots:W0[d].map((n,i)=>n?{key:'w0|'+n,n,time:i,title:W0S[n][S.set.lang==='en'?1:0],refs:W0S[n][2]}:null)};
+  const x=dayDiff(d); if(x<0) return null;
+  const w=Math.floor(x/7), cyc=Math.floor(w/WEEKS)+1, wk=w%WEEKS+1, g=GRID[parse(d).getDay()];
+  return {w0:false,week:wk,cycle:cyc,theme:g[S.set.lang==='en'?1:0],
+    label:L.week+' '+wk+L.of+WEEKS+(cyc>1?' \u00b7 '+L.cycle+cyc:''),
+    slots:[g[2],g[3]].map((r,i)=>({key:r+'|'+cyc+'.'+wk,role:r,time:i,n:wk}))};
+}
+const dayRec=d=>S.days[d]||{mode:'gewoon',b:{},m:{}};
+function setDay(d,fn){ const r=JSON.parse(JSON.stringify(dayRec(d))); fn(r); r.t=now(); S.days[d]=r; save(); }
+const woordDone=d=>!!(dayRec(d).b.w||regOn(d));
+function faithful(d){ const r=dayRec(d), w=woordDone(d)||r.m.w;
+  return !!(w&&(r.b.g||(r.m.g&&r.m.s))); }
+const tasks=()=>Object.entries(S.tasks).filter(([,t])=>live(t)).map(([id,t])=>Object.assign({id},t));
+const todays=d=>tasks().filter(t=>t.y===d).sort((a,b)=>(a.o||0)-(b.o||0)||a.c.localeCompare(b.c)).slice(0,3);
+function putTask(id,fn){ const t=Object.assign({},S.tasks[id]); fn(t); t.t=now(); S.tasks[id]=t; save(); }
+const entries=()=>Object.entries(S.time).filter(([,e])=>live(e)).map(([id,e])=>Object.assign({id},e));
+const runningEntry=()=>entries().find(e=>!e.e);
+const mins=e=>Math.max(0,Math.round(((e.e?new Date(e.e):new Date())-new Date(e.b))/6e4));
+const weekStart=d=>addDays(d,-parse(d).getDay());
+const hhmm=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+const timeOf=s=>{ const d=new Date(s); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+const dateOf=s=>iso(new Date(s));
+const fmtDate=d=>{ const x=parse(d); return L.days[x.getDay()]+' '+x.getDate()+' '+L.months[x.getMonth()]+' '+x.getFullYear(); };
+const fmtShort=d=>{ const x=parse(d); return x.getDate()+' '+L.mshort[x.getMonth()]; };
+function snack(msg){ const s=$('snack'); s.textContent=msg; s.classList.add('on'); clearTimeout(snack.t); snack.t=setTimeout(()=>s.classList.remove('on'),1800); }
+
+/* ---------- Today ---------- */
+function renderToday(){
+  const d=DAY, p=planFor(d), r=dayRec(d), isMin=r.mode==='minimum';
+  let h='<p class="motto">'+esc(L.motto)+' <span class="quiet" style="font-style:normal">'+esc(L.mottoRef)+'</span></p>';
+  h+='<div class="seg" role="group"><button type="button" data-act="mode" data-m="gewoon" aria-pressed="'+!isMin+'">'+esc(L.normal)+'</button><button type="button" data-act="mode" data-m="minimum" aria-pressed="'+isMin+'">'+esc(L.minimum)+'</button></div>';
+  if(isMin){
+    const auto=regOn(d);
+    const first=p&&!p.w0?rParty(p.slots[0].role):rParty('kind');
+    h+='<div class="card"><p class="serif" style="margin:0;font-size:16px">'+esc(L.minVerse)+'</p><div class="quiet">'+esc(L.minRef)+'</div>';
+    h+=item('min','w',r.m.w||auto,L.min1,L.woord,auto);
+    h+=item('min','g',r.m.g,L.min2,cap(first));
+    h+=item('min','s',r.m.s,L.min3,L.min3sub);
+    h+='</div>';
+  } else {
+    const auto=regOn(d);
+    h+='<div class="card"><div class="chead"><h2>'+esc(L.base)+'</h2><span class="quiet">'+esc(L.everyDay)+'</span></div>';
+    h+=item('base','w',r.b.w||auto,L.woord,'<a href="leesregister.html">'+esc(L.openReg)+'</a> \u00b7 <a href="./">'+esc(L.openBible)+'</a>',auto,true);
+    h+=item('base','g',r.b.g,L.gebed,L.gebedSub);
+    h+=item('base','p',r.b.p,L.psalm,L.psalmSub);
+    h+='</div>';
+    h+=studyCard(d,p);
+    h+=prayCard(p);
+    h+=chunkCard(d);
+  }
+  h+=statsRow(d);
+  $('pToday').innerHTML=h;
+}
+function item(group,k,on,title,sub,auto,rawSub){
+  return '<div class="item"><button type="button" class="tick" data-act="'+group+'" data-k="'+k+'" aria-pressed="'+!!on+'" aria-label="'+esc(title)+'"></button><div class="txt"><b>'+esc(title)+(auto?' <span class="auto">'+esc(L.fromReg)+'</span>':'')+'</b><span>'+(rawSub?sub:esc(sub))+'</span></div></div>';
+}
+function studyCard(d,p){
+  if(!p) return '<div class="card"><h2>'+esc(L.study)+'</h2><p class="empty">'+esc(L.planStarts)+'</p></div>';
+  const head=p.w0?L.week0:p.theme;
+  let h='<div class="card"><div class="chead"><h2>'+esc(L.study)+' \u00b7 '+esc(head)+'</h2><span class="quiet">'+(p.w0?'':esc(L.studyN+p.week+L.of+WEEKS))+'</span></div>';
+  const hr=new Date().getHours(), isToday=d===TODAY();
+  p.slots.forEach((s,i)=>{
+    const lbl=i===0?L.morning:L.evening;
+    if(!s){ h+='<div class="slot"><div style="flex:1"><div class="lbl">'+esc(lbl)+'</div><div class="quiet">'+esc(L.noStudy)+'</div></div></div>'; return; }
+    const rec=S.studies[s.key], done=live(rec)&&rec.done, now_=isToday&&((i===0&&hr<14)||(i===1&&hr>=14));
+    const title=p.w0?(L.studyN+s.n+': '+s.title):(rName(s.role)+' \u2192 '+rParty(s.role));
+    const refs=p.w0?s.refs:ROLES[s.role].refs;
+    h+='<div class="slot'+(now_&&!done?' now':'')+'"><div style="flex:1;min-width:0"><div class="lbl">'+esc(lbl)+(done?' \u00b7 \u2713 '+esc(L.done):'')+'</div><div class="who2">'+esc(title)+'</div><div class="refs">'+refLinks(refs)+'</div></div>';
+    h+='<div class="acts"><button type="button" data-act="notes" data-key="'+s.key+'">'+esc(L.notes)+'</button>';
+    h+='<button type="button" class="'+(now_&&!done?'primary':'')+'" data-act="begin" data-role="'+(p.w0?'kind':s.role)+'" data-key="'+s.key+'">'+esc(L.begin)+'</button></div></div>';
+  });
+  h+='<div class="quiet">'+esc(L.fourQ)+'</div></div>';
+  return h;
+}
+function prayCard(p){
+  const people=[]; if(p&&!p.w0) p.slots.forEach(s=>people.push(rParty(s.role))); else people.push(rParty('kind'));
+  return '<div class="card"><div class="chead"><h2>'+esc(L.prayToday)+'</h2></div><div class="chips">'+people.map(x=>'<span class="chip">'+esc(cap(x))+'</span>').join('')+'</div><div class="quiet">'+esc(L.prayMotto)+'</div></div>';
+}
+function chunkCard(d){
+  const list=todays(d);
+  let h='<div class="card"><div class="chead"><h2>'+esc(L.chunks)+'</h2><span class="quiet">'+esc(L.atMost3)+'</span></div>';
+  if(!list.length) h+='<p class="empty">'+esc(L.noChunks)+'</p>';
+  list.forEach((t,i)=>{ const on=!!t.d;
+    h+='<div class="item'+(on?' struck':'')+'"><button type="button" class="tick sq" data-act="chunk" data-id="'+t.id+'" aria-pressed="'+on+'" aria-label="'+(i+1)+'"></button><div class="txt"><b>'+esc(t.x)+'</b><span>'+esc(t.r?rName(t.r):L.inbox)+'</span></div><button type="button" class="iconbtn" data-act="unpick" data-id="'+t.id+'" aria-label="'+esc(L.remove)+'">\u00d7</button></div>'; });
+  if(list.length<3) h+='<div><button type="button" class="linkish" data-act="pick">'+esc(L.pickChunk)+'</button></div>';
+  return h+'</div>';
+}
+function statsRow(d){
+  let f=0; const all=new Set([...Object.keys(S.days)]);
+  all.forEach(x=>{ if(faithful(x)) f++; });
+  const st=Object.values(S.studies).filter(s=>live(s)&&s.done).length;
+  const ws=weekStart(d), we=addDays(ws,7);
+  const m=entries().filter(e=>{ const x=dateOf(e.b); return x>=ws&&x<we; }).reduce((a,e)=>a+mins(e),0);
+  return '<div class="stats"><div class="stat"><b>'+f+'</b><span>'+esc(L.sFaith)+'</span></div><div class="stat"><b>'+st+'<span style="font-size:13px;font-weight:400"> / '+(14*WEEKS)+'</span></b><span>'+esc(L.sStudies)+'</span></div><div class="stat"><b>'+hhmm(m)+'</b><span>'+esc(L.sHours)+'</span></div></div>';
+}
+
+/* ---------- Roles ---------- */
+const OPEN=new Set(JSON.parse(sessionStorage.getItem('bp-open')||'[]'));
+function renderRoles(){
+  const all=tasks();
+  let h='<div class="card"><div class="chead"><h2>'+esc(L.inbox)+'</h2><span class="quiet">'+esc(L.inboxSub)+'</span></div>';
+  h+='<form class="addrow" data-form="add" data-role=""><input name="x" placeholder="'+esc(L.newTask)+'" autocomplete="off" aria-label="'+esc(L.newTask)+'"><button class="primary">'+esc(L.add)+'</button></form>';
+  const inbox=all.filter(t=>!t.r&&!t.d);
+  h+=inbox.length?inbox.map(t=>taskRow(t,true)).join(''):'<p class="empty">'+esc(L.noTasks)+'</p>';
+  h+='</div>';
+  h+='<div class="card"><h2>'+esc(L.tabRoles)+'</h2>';
+  h+='<div class="dayh">'+esc(L.baseGroup)+'</div>'+roleBlock('kind',all);
+  GRID.forEach((g,i)=>{ h+='<div class="dayh">'+esc(L.days[i])+' \u00b7 '+esc(g[S.set.lang==='en'?1:0])+'</div>'+roleBlock(g[2],all)+roleBlock(g[3],all); });
+  h+='</div>';
+  $('pRoles').innerHTML=h;
+}
+function roleBlock(id,all){
+  const open=all.filter(t=>t.r===id&&!t.d), dn=all.filter(t=>t.r===id&&t.d);
+  const sd=Object.entries(S.studies).filter(([k,s])=>live(s)&&s.done&&k.split('|')[0]===id).length;
+  let h='<details class="role" data-role="'+id+'"'+(OPEN.has(id)?' open':'')+'><summary><span style="font-weight:600">'+esc(rName(id))+'</span><span class="quiet">\u2192 '+esc(rParty(id))+'</span><span class="badge">'+open.length+esc(L.openTasks)+(id!=='kind'?' \u00b7 '+sd+esc(L.studiesDone):'')+'</span></summary><div class="body">';
+  h+='<div class="quiet">'+refLinks(ROLES[id].refs)+'</div>';
+  h+=open.length?open.map(t=>taskRow(t,false)).join(''):'<p class="empty">'+esc(L.noTasks)+'</p>';
+  h+='<form class="addrow" data-form="add" data-role="'+id+'"><input name="x" placeholder="'+esc(L.newTask)+'" autocomplete="off" aria-label="'+esc(L.newTask)+'"><button>'+esc(L.add)+'</button></form>';
+  if(dn.length) h+='<details><summary class="quiet" style="cursor:pointer">'+dn.length+esc(L.doneTasks)+'</summary>'+dn.map(t=>taskRow(t,false)).join('')+'</details>';
+  return h+'</div></details>';
+}
+function taskRow(t,withMove){
+  const isToday=t.y===TODAY();
+  let h='<div class="task'+(t.d?' done':'')+'"><button type="button" class="tick sq" data-act="tdone" data-id="'+t.id+'" aria-pressed="'+!!t.d+'" aria-label="'+esc(t.x)+'"></button><span class="t"'+(t.d?' style="text-decoration:line-through;color:var(--ink-soft)"':'')+'>'+esc(t.x)+'</span>';
+  if(!t.d) h+='<button type="button" class="iconbtn" data-act="today" data-id="'+t.id+'" aria-pressed="'+isToday+'" title="'+esc(L.forToday)+'" aria-label="'+esc(L.forToday)+'">\u2605</button>';
+  if(withMove) h+='<select data-act="move" data-id="'+t.id+'" aria-label="'+esc(L.moveTo)+'"><option value="">'+esc(L.moveTo)+'</option>'+roleOptions('')+'</select>';
+  return h+'<button type="button" class="iconbtn" data-act="tdel" data-id="'+t.id+'" aria-label="'+esc(L.remove)+'">\u00d7</button></div>';
+}
+function roleOptions(sel){
+  let h='<option value="kind"'+(sel==='kind'?' selected':'')+'>'+esc(rName('kind'))+'</option>';
+  GRID.forEach(g=>{ h+='<optgroup label="'+esc(g[S.set.lang==='en'?1:0])+'">'+[g[2],g[3]].map(r=>'<option value="'+r+'"'+(sel===r?' selected':'')+'>'+esc(rName(r))+'</option>').join('')+'</optgroup>'; });
+  return h;
+}
+
+/* ---------- Time ---------- */
+let TF={from:null,to:null,role:'',client:''};
+function renderTime(){
+  if(!TF.from){ TF.from=weekStart(TODAY()); TF.to=addDays(TF.from,6); }
+  const list=entries().filter(e=>{ const x=dateOf(e.b); return x>=TF.from&&x<=TF.to&&(!TF.role||e.r===TF.role)&&(!TF.client||e.c===TF.client); })
+    .sort((a,b)=>b.b.localeCompare(a.b));
+  let h='<div class="card"><div class="chead"><h2>'+esc(L.timeTitle)+'</h2><button type="button" data-act="newentry">'+esc(L.addEntry)+'</button></div>';
+  h+='<div class="filters"><div class="field"><label>'+esc(L.from)+'</label><input type="date" data-tf="from" value="'+TF.from+'"></div><div class="field"><label>'+esc(L.to)+'</label><input type="date" data-tf="to" value="'+TF.to+'"></div>';
+  h+='<div class="field"><label>'+esc(L.role)+'</label><select data-tf="role"><option value="">'+esc(L.allRoles)+'</option>'+roleOptions(TF.role)+'<option value="ander"'+(TF.role==='ander'?' selected':'')+'>'+esc(L.otherOpt)+'</option></select></div>';
+  h+='<div class="field"><label>'+esc(L.client)+'</label><select data-tf="client"><option value="">'+esc(L.allClients)+'</option>'+S.clients.list.map(c=>'<option'+(TF.client===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>';
+  h+='<button type="button" data-act="csv">'+esc(L.csv)+'</button></div>';
+  if(!list.length) h+='<p class="empty">'+esc(L.noEntries)+'</p>';
+  else{
+    h+='<div class="tscroll"><table><thead><tr><th>'+esc(L.colDate)+'</th><th>'+esc(L.colTime)+'</th><th class="num">'+esc(L.colMin)+'</th><th>'+esc(L.role)+'</th><th>'+esc(L.client)+'</th><th>'+esc(L.colNote)+'</th></tr></thead><tbody>';
+    let tot=0; const per={};
+    list.forEach(e=>{ const m=mins(e); tot+=m; if(e.c) per[e.c]=(per[e.c]||0)+m;
+      h+='<tr class="click" data-act="edit" data-id="'+e.id+'"><td>'+esc(fmtShort(dateOf(e.b)))+'</td><td>'+timeOf(e.b)+'\u2013'+(e.e?timeOf(e.e):esc(L.running))+'</td><td class="num">'+m+'</td><td>'+esc(rName(e.r)||L.none)+'</td><td>'+esc(e.c||'')+(e.p?' \u00b7 '+esc(e.p):'')+'</td><td>'+esc(e.n||'')+'</td></tr>'; });
+    h+='</tbody><tfoot><tr><th colspan="2">'+esc(L.total)+'</th><th class="num">'+hhmm(tot)+'</th><th colspan="3"></th></tr></tfoot></table></div>';
+    const pk=Object.keys(per).sort();
+    if(pk.length) h+='<div class="quiet">'+esc(L.perClient)+': '+pk.map(k=>esc(k)+' '+hhmm(per[k])).join(' \u00b7 ')+'</div>';
+  }
+  h+='</div>';
+  h+='<div class="card"><details><summary style="cursor:pointer"><b>'+esc(L.clients)+'</b> <span class="quiet">('+S.clients.list.length+')</span></summary><p class="quiet">'+esc(L.clientsHint)+'</p><textarea id="clientsTa" rows="5" style="width:100%">'+esc(S.clients.list.join('\n'))+'</textarea><div style="margin-top:6px"><button type="button" data-act="clients">'+esc(L.saveClients)+'</button></div></details></div>';
+  $('pTime').innerHTML=h;
+}
+function csvExport(){
+  const q=v=>{ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const list=entries().filter(e=>e.e).filter(e=>{ const x=dateOf(e.b); return x>=TF.from&&x<=TF.to&&(!TF.role||e.r===TF.role)&&(!TF.client||e.c===TF.client); })
+    .sort((a,b)=>a.b.localeCompare(b.b));
+  const rows=[L.csvHead].concat(list.map(e=>[dateOf(e.b),timeOf(e.b),timeOf(e.e),mins(e),rName(e.r),e.c||'',e.p||'',e.n||''].map(q).join(',')));
+  const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='tyd-'+TF.from+'-'+TF.to+'.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ---------- timer ---------- */
+let lastStart=JSON.parse(localStorage.getItem('bp-last')||'null')||{r:'kind',c:'',p:'',n:''};
+function startTimer(o){
+  const r=runningEntry(); if(r) stopTimer(true);
+  const id=uid(); S.time[id]={b:new Date().toISOString(),e:null,r:o.r||'',c:WORK_ROLES.includes(o.r)?(o.c||''):'',p:o.p||'',n:o.n||'',t:now()};
+  lastStart={r:o.r||'',c:o.c||'',p:o.p||'',n:''}; try{ localStorage.setItem('bp-last',JSON.stringify(lastStart)); }catch(e){}
+  save(); renderAll(); snack(L.started);
+}
+function stopTimer(quiet){
+  const r=runningEntry(); if(!r) return;
+  const e=Object.assign({},S.time[r.id],{e:new Date().toISOString(),t:now()}); S.time[r.id]=e; save();
+  if(!quiet){ renderAll(); snack(L.stopped); }
+}
+function paintTimer(){
+  const r=runningEntry(), el=$('timer');
+  el.classList.toggle('idle',!r);
+  if(r){ const s=Math.floor((Date.now()-new Date(r.b))/1000);
+    $('tsub').textContent=[r.p,r.n].filter(Boolean).join(' \u00b7 ')||L.running;
+    $('tmain').textContent=[rName(r.r)||L.otherOpt,r.c].filter(Boolean).join(' \u00b7 ');
+    $('tel').textContent=Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+    $('tbtn').innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2" fill="currentColor"/></svg>';
+    $('tbtn').setAttribute('aria-label',L.stopT); }
+  else{ $('tsub').textContent=L.idleSub; $('tmain').textContent=L.idle; $('tel').textContent='';
+    $('tbtn').innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5L11.5 7 4 11.5z" fill="currentColor"/></svg>';
+    $('tbtn').setAttribute('aria-label',L.startT); }
+}
+setInterval(paintTimer,1000);
+function timerKey(){ if(runningEntry()) stopTimer(); else openTimer(); }
+
+/* ---------- dialogs ---------- */
+function fillSelects(form){
+  form.querySelectorAll('.rolesel').forEach(s=>{ s.innerHTML=(s.dataset.inbox?'<option value="">'+esc(L.inboxOpt)+'</option>':'')+roleOptions('')+(s.dataset.other?'<option value="ander">'+esc(L.otherOpt)+'</option>':''); });
+  form.querySelectorAll('.clientsel').forEach(s=>{ s.innerHTML='<option value="">'+esc(L.none)+'</option>'+S.clients.list.map(c=>'<option>'+esc(c)+'</option>').join(''); });
+}
+function clientToggle(form){ const r=form.elements.r.value, c=form.elements.c; if(c) c.disabled=!WORK_ROLES.includes(r); }
+function openCapture(){
+  const f=$('fCap'); fillSelects(f); f.reset(); f.elements.r.value=VIEW==='rolle'&&OPEN.size===1?[...OPEN][0]:'';
+  $('dCap').returnValue=''; $('dCap').showModal(); f.elements.x.focus();
+}
+$('dCap').addEventListener('close',()=>{
+  if($('dCap').returnValue!=='ok') return; const f=$('fCap'), x=f.elements.x.value.trim(); if(!x) return;
+  const id=uid(), y=f.elements.y.checked&&todays(DAY).length<3?DAY:'';
+  S.tasks[id]={x,r:f.elements.r.value,c:new Date().toISOString(),d:'',y,o:now(),t:now()}; save(); renderAll(); snack(L.saved);
+});
+function openTimer(pre){
+  const f=$('fTimer'); fillSelects(f); f.reset(); const o=Object.assign({},lastStart,pre||{});
+  f.elements.r.value=o.r||'kind'; f.elements.c.value=o.c||''; f.elements.p.value=o.p||''; f.elements.n.value=o.n||'';
+  clientToggle(f); f.elements.r.onchange=()=>clientToggle(f); $('dTimer').returnValue=''; $('dTimer').showModal();
+}
+$('dTimer').addEventListener('close',()=>{
+  if($('dTimer').returnValue!=='ok') return; const f=$('fTimer');
+  startTimer({r:f.elements.r.value,c:f.elements.c.value,p:f.elements.p.value.trim(),n:f.elements.n.value.trim()});
+});
+let editing=null;
+function openEntry(id){
+  const f=$('fEntry'); fillSelects(f); f.reset(); editing=id;
+  const e=id?S.time[id]:{b:new Date().toISOString(),e:new Date().toISOString(),r:lastStart.r,c:lastStart.c,p:'',n:''};
+  f.elements.d.value=dateOf(e.b); f.elements.b.value=timeOf(e.b); f.elements.e.value=e.e?timeOf(e.e):'';
+  f.elements.r.value=e.r||''; f.elements.c.value=e.c||''; f.elements.p.value=e.p||''; f.elements.n.value=e.n||'';
+  $('enDel').hidden=!id; clientToggle(f); f.elements.r.onchange=()=>clientToggle(f); $('dEntry').returnValue=''; $('dEntry').showModal();
+}
+$('dEntry').addEventListener('close',()=>{
+  const v=$('dEntry').returnValue, f=$('fEntry');
+  if(v==='del'&&editing){ S.time[editing]={del:1,t:now()}; save(); renderAll(); return; }
+  if(v!=='ok') return;
+  const d=f.elements.d.value, b=new Date(d+'T'+f.elements.b.value), eV=f.elements.e.value;
+  let e=eV?new Date(d+'T'+eV):null; if(e&&e<b) e.setDate(e.getDate()+1);
+  const r=f.elements.r.value;
+  const rec={b:b.toISOString(),e:e?e.toISOString():null,r,c:WORK_ROLES.includes(r)?f.elements.c.value:'',p:f.elements.p.value.trim(),n:f.elements.n.value.trim(),t:now()};
+  if(!rec.e&&runningEntry()&&runningEntry().id!==editing) rec.e=new Date().toISOString();
+  S.time[editing||uid()]=rec; save(); renderAll();
+});
+let studyKey=null;
+function openStudy(key){
+  studyKey=key; const f=$('fStudy'); f.reset(); const s=live(S.studies[key])?S.studies[key]:{};
+  ['q1','q2','q3','q4'].forEach(q=>f.elements[q].value=s[q]||''); f.elements.done.checked=!!s.done;
+  const [a,b]=key.split('|');
+  if(a==='w0'){ const w=W0S[b]; $('stTitle').textContent=L.studyN+b+': '+w[S.set.lang==='en'?1:0]; $('stSub').textContent=w[2].map(r=>r[0]).join(' \u00b7 '); }
+  else{ const [cyc,wk]=b.split('.'); $('stTitle').textContent=rName(a)+' \u2192 '+rParty(a); $('stSub').textContent=L.week+' '+wk+(cyc>1?' \u00b7 '+L.cycle+cyc:'')+' \u00b7 '+ROLES[a].refs.map(r=>r[0]).join(' \u00b7 '); }
+  $('dStudy').returnValue=''; $('dStudy').showModal();
+}
+$('dStudy').addEventListener('close',()=>{
+  if($('dStudy').returnValue!=='ok'||!studyKey) return; const f=$('fStudy'), o={t:now(),done:f.elements.done.checked};
+  ['q1','q2','q3','q4'].forEach(q=>o[q]=f.elements[q].value); S.studies[studyKey]=o; save(); renderAll();
+});
+function openPick(){
+  const open=tasks().filter(t=>!t.d&&t.y!==DAY);
+  $('pickList').innerHTML=open.length?open.map(t=>'<button type="button" style="text-align:left;display:flex;flex-direction:column;align-items:flex-start" data-pick="'+t.id+'"><b>'+esc(t.x)+'</b><span class="quiet">'+esc(t.r?rName(t.r):L.inbox)+'</span></button>').join(''):'<p class="empty">'+esc(L.pickNone)+'</p>';
+  $('dPick').showModal();
+}
+$('pickList').onclick=e=>{ const b=e.target.closest('[data-pick]'); if(!b) return;
+  if(todays(DAY).length>=3){ snack(L.full); return; }
+  putTask(b.dataset.pick,t=>{ t.y=DAY; t.o=now(); }); $('dPick').close(); renderAll(); };
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]'); if(!a||a.tagName==='SELECT') return;
+  const act=a.dataset.act, id=a.dataset.id;
+  if(act==='mode'){ setDay(DAY,r=>r.mode=a.dataset.m); renderAll(); }
+  else if(act==='base'){ const k=a.dataset.k; if(k==='w'&&regOn(DAY)&&!dayRec(DAY).b.w) return; setDay(DAY,r=>r.b[k]=!r.b[k]); renderAll(); }
+  else if(act==='min'){ const k=a.dataset.k; if(k==='w'&&regOn(DAY)&&!dayRec(DAY).m.w) return; setDay(DAY,r=>r.m[k]=!r.m[k]); renderAll(); }
+  else if(act==='notes') openStudy(a.dataset.key);
+  else if(act==='begin'){ const r=a.dataset.role; startTimer({r,c:'',p:'',n:L.study}); }
+  else if(act==='chunk'||act==='tdone'){ putTask(id,t=>t.d=t.d?'':DAY); renderAll(); }
+  else if(act==='unpick'){ putTask(id,t=>t.y=''); renderAll(); }
+  else if(act==='pick') openPick();
+  else if(act==='today'){ const td=TODAY(); if(S.tasks[id].y!==td&&todays(td).length>=3){ snack(L.full); return; } putTask(id,t=>{ t.y=t.y===td?'':td; t.o=now(); }); renderAll(); }
+  else if(act==='tdel'){ S.tasks[id]={del:1,t:now()}; save(); renderAll(); }
+  else if(act==='newentry') openEntry(null);
+  else if(act==='edit') openEntry(id);
+  else if(act==='csv') csvExport();
+  else if(act==='clients'){ const list=[...new Set($('clientsTa').value.split(/[\n,]/).map(s=>s.trim()).filter(Boolean))]; S.clients={list,t:now()}; save(); renderAll(); snack(L.saved); }
+});
+document.addEventListener('change',e=>{
+  const s=e.target;
+  if(s.dataset.act==='move'&&s.value){ putTask(s.dataset.id,t=>t.r=s.value); renderAll(); }
+  else if(s.dataset.tf){ TF[s.dataset.tf]=s.value; if(TF.from>TF.to) TF.to=TF.from; renderTime(); }
+});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('form[data-form=add]'); if(!f) return; e.preventDefault();
+  const x=f.elements.x.value.trim(); if(!x) return;
+  S.tasks[uid()]={x,r:f.dataset.role,c:new Date().toISOString(),d:'',y:'',o:now(),t:now()}; save();
+  const role=f.dataset.role; renderAll();
+  const nf=document.querySelector('form[data-form=add][data-role="'+role+'"] input'); if(nf) nf.focus();
+});
+document.addEventListener('toggle',e=>{
+  const d=e.target; if(!d.matches||!d.matches('details.role')) return;
+  if(d.open) OPEN.add(d.dataset.role); else OPEN.delete(d.dataset.role);
+  sessionStorage.setItem('bp-open',JSON.stringify([...OPEN]));
+},true);
+$('tbtn').onclick=timerKey;
+$('capbtn').onclick=openCapture;
+$('prev').onclick=()=>go(-1); $('next').onclick=()=>go(1); $('today').onclick=()=>{ DAY=TODAY(); renderAll(); };
+function go(n){ DAY=addDays(DAY,n); renderAll(); }
+function setView(v){ VIEW=v; document.body.dataset.view=v; renderAll(); window.scrollTo(0,0); }
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.href=b.dataset.go);
+$('menu').onclick=()=>$('dMenu').showModal();
+$('keys').onclick=$('mKeys').onclick=()=>{ if($('dMenu').open) $('dMenu').close(); $('dKeys').showModal(); };
+$('langseg').onclick=e=>{ const b=e.target.closest('[data-l]'); if(!b) return; S.set.lang=b.dataset.l; save(); setLang(); };
+$('mExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:'bybel-beplanner',v:1,saved:TODAY(),data:S})],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='beplanner-'+TODAY()+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$('mImport').onclick=()=>$('file').click();
+$('file').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
+  rd.onload=()=>{ try{ const p=JSON.parse(rd.result); if(p.app!=='bybel-beplanner'||!p.data) throw 0; const n=merge(p.data); save(); renderAll(); alert(n+L.loaded); }
+    catch(x){ alert(L.badFile); } e.target.value=''; };
+  rd.readAsText(f); };
+// another copy merged into this one: per record, the later change wins (the same rule the Bible's Drive sync uses)
+function merge(inc){ let n=0;
+  for(const m of ['days','studies','tasks','time']) for(const k in inc[m]||{}){ const a=S[m][k], b=inc[m][k]; if(!a||(b.t||0)>(a.t||0)){ S[m][k]=b; n++; } }
+  if(inc.clients&&(inc.clients.t||0)>(S.clients.t||0)) S.clients=inc.clients;
+  return n; }
+
+/* keys: one letter per action, so a mouse button or the Actions Ring can send it */
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(document.querySelector('dialog[open]')) return;
+  const t=e.target; if(t.closest&&t.closest('input,textarea,select,[contenteditable]')) return;
+  const k=e.key;
+  if(k==='t'||k==='T') timerKey();
+  else if(k==='n'||k==='N'){ e.preventDefault(); openCapture(); }
+  else if(k==='m'||k==='M'){ setDay(DAY,r=>r.mode=r.mode==='minimum'?'gewoon':'minimum'); renderAll(); }
+  else if(k==='['||k==='ArrowLeft'&&e.shiftKey) go(-1);
+  else if(k===']'||k==='ArrowRight'&&e.shiftKey) go(1);
+  else if(k==='Home'){ DAY=TODAY(); renderAll(); }
+  else if('123'.includes(k)&&k.length===1){ const c=todays(DAY)[+k-1]; if(c){ putTask(c.id,x=>x.d=x.d?'':DAY); renderAll(); } }
+  else if(k==='v'||k==='V') setView('vandag');
+  else if(k==='r'||k==='R') setView('rolle');
+  else if(k==='y'||k==='Y') setView('tyd');
+  else if(k==='?') $('dKeys').showModal();
+  else return;
+  e.preventDefault();
+});
+/* the thumb wheel scrolls sideways: on the Today view that turns the days */
+let wheelAcc=0, wheelT=0;
+addEventListener('wheel',e=>{
+  if(VIEW==='tyd'||Math.abs(e.deltaX)<=Math.abs(e.deltaY)||e.target.closest('.tscroll')) return;
+  e.preventDefault(); const t=performance.now(); if(t-wheelT>400) wheelAcc=0; wheelT=t; wheelAcc+=e.deltaX;
+  if(Math.abs(wheelAcc)>=120){ go(wheelAcc>0?1:-1); wheelAcc=0; }
+},{passive:false});
+
+/* changes from another tab, or from the Bible's Drive sync */
+addEventListener('storage',e=>{
+  if(e.key===KEY){ load(); renderAll(); }
+  else if(e.key===REGKEY){ loadReg(); renderAll(); }
+});
+addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ loadReg(); renderAll(); } });
+
+/* ---------- words on the page ---------- */
+function setLang(){
+  L=T[S.set.lang]||T.af; document.documentElement.lang=S.set.lang; document.title=L.title;
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=L[el.dataset.t]);
+  document.querySelectorAll('[data-tp]').forEach(el=>el.placeholder=L[el.dataset.tp]);
+  document.querySelectorAll('[data-ta]').forEach(el=>{ el.setAttribute('aria-label',L[el.dataset.ta]); el.title=L[el.dataset.ta]; });
+  [...$('langseg').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===S.set.lang));
+  $('keyTable').innerHTML=L.keys.map(k=>'<tr><td>'+k[0].split(/\s+/).filter(Boolean).map(x=>'<span class="kbd">'+esc(x)+'</span>').join(' ')+'</td><td>'+esc(k[1])+'</td></tr>').join('');
+  renderAll();
+}
+function renderAll(){
+  const p=planFor(DAY), isT=DAY===TODAY();
+  $('dlabel').textContent=fmtDate(DAY);
+  $('wlabel').textContent=(p?p.label:L.before)+(isT?'':' \u00b7 '+fmtShort(TODAY())+' \u2190');
+  $('today').hidden=isT;
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===VIEW||(VIEW==='rolle'&&b.dataset.v==='vandag'&&!!b.closest('#tabs')))));
+  renderToday(); renderRoles(); if(VIEW==='tyd') renderTime(); paintTimer();
+}
+setLang();
+// past midnight with the page left open: follow the new day if it was showing today
+setInterval(()=>{ const t=TODAY(); if(renderAll.last&&renderAll.last!==t&&DAY===renderAll.last){ DAY=t; renderAll(); } renderAll.last=t; },60000);
+renderAll.last=TODAY();
+})();
+</script>
+<script>
+/* The same offline copy and update bar as the other pages. */
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  const af=()=>(document.documentElement.lang||'af').slice(0,2)==='af';
+  const updateBar=()=>{ if(document.getElementById('updbar')) return;
+    const d=document.createElement('div'); d.id='updbar'; d.setAttribute('role','status');
+    d.style.cssText='position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:100;display:flex;gap:14px;align-items:center;background:#1f1d1a;color:#f6f4ee;padding:10px 12px 10px 16px;border-radius:10px;font:14px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100vw - 24px)';
+    d.innerHTML='<span>'+(af()?'\u2019n Nuwe weergawe is gereed.':'A new version is ready.')+'</span><button type="button" style="background:none;border:0;color:#f6f4ee;font:600 14px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:4px 6px">'+(af()?'Herlaai':'Reload')+'</button>';
+    d.querySelector('button').onclick=()=>location.reload(); document.body.appendChild(d); };
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(hadController) updateBar(); });
+  navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.type==='updated') updateBar(); });
+  addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(e=>console.warn('offline copy not set up',e)); });
+  if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+}
+</script>
+</body>
+</html>

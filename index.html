@@ -979,6 +979,7 @@ body.phone #rev .box.det .rvside{display:none}body.phone #rev .box:not(.det) .rv
   <a id="cmpbtn" class="tb" href="tekste.html" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h9M3 15h12" stroke="currentColor" stroke-width="1.4" fill="none"/><path d="M14.5 8.5l2.5 2-2.5 2" stroke="currentColor" stroke-width="1.3" fill="none"/></svg><span></span></a>
   <a id="libbtn" class="tb" href="boeke.html" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h3v12H3zM7.5 6h3v10h-3zM12.3 5.2l2.8-.9 3.2 11-2.9.8z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 16.6h17" stroke="currentColor" stroke-width="1.3"/></svg><span></span></a>
   <a id="regbtn" class="tb" href="leesregister.html" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h4v4H3zM8 3h4v4H8zM13 3h4v4h-4zM3 8h4v4H3zM8 8h4v4H8zM3 13h4v4H3z" fill="currentColor" opacity=".85"/><path d="M13 8h4v4h-4zM8 13h4v4H8zM13 13h4v4h-4z" fill="none" stroke="currentColor" stroke-width="1"/></svg><span></span></a>
+  <a id="planbtn" class="tb" href="beplanner.html" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 8h14M7 2.5v3M13 2.5v3" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M6.5 12.2l1.8 1.8 3.4-3.6" stroke="currentColor" stroke-width="1.4" fill="none"/></svg><span></span></a>
   <button id="resume" class="tb" type="button" hidden></button>
   <button type="button" class="tb" id="pzbtn" aria-pressed="false" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.2a6.8 6.8 0 1 0 0 13.6c1 0 1.4-.6 1.4-1.3 0-.9-.8-1.2-.8-2 0-.8.6-1.3 1.5-1.3h1.6a3.3 3.3 0 0 0 3.3-3.3C17 5.7 14 3.2 10 3.2z" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="6.4" cy="9.4" r="1.1" fill="#b3261e"/><circle cx="8.6" cy="6.3" r="1.1" fill="#1d4fa8"/><circle cx="12.3" cy="6.4" r="1.1" fill="#1e7a3c"/></svg></button>
   <button id="findbtn" class="tb" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12.4 12.4l4.6 4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
@@ -1144,7 +1145,7 @@ const UI={
   notSavedX:'The cross-references are not on this device yet. Connect to the internet once and switch them on again.',
   noData:'The Bible text could not be fetched. Connect to the internet once so it can be saved on this device.',
   needServer:'This copy has to be opened from its web address (or use the single-file travel copy).',
-  register:'Reading register',home:'Bookshelf',resume:'Continue',chRead:' chapters read',of:' of ',
+  register:'Reading register',planner:'Planner',home:'Bookshelf',resume:'Continue',chRead:' chapters read',of:' of ',
   vRead:'Times read',vRecency:'Last read',vVerses:'Verses',vBinary:'Read',
   lgWeek:'week',lgMonth:'month',lgQuarter:'quarter',lgYear:'year',lgNever:'never',lgShort:'short',lgLong:'long',lgUnread:'unread',lgRead:'read',
   timesRead:'\u00d7 read, last ',notRead:'not read yet',verses_:' verses',
@@ -1192,7 +1193,7 @@ const UI={
   notSavedX:'Die kruisverwysings is nog nie op hierdie toestel nie. Koppel een keer aan die internet en skakel dit weer aan.',
   noData:'Die Bybelteks kon nie gehaal word nie. Koppel een keer aan die internet sodat dit op hierdie toestel gestoor kan word.',
   needServer:'Hierdie kopie moet van sy webadres oopgemaak word (of gebruik die enkel-l\u00eaer-reiskopie).',
-  register:'Leesregister',home:'Boekrak',resume:'Lees verder',chRead:' hoofstukke gelees',of:' van ',
+  register:'Leesregister',planner:'Beplanner',home:'Boekrak',resume:'Lees verder',chRead:' hoofstukke gelees',of:' van ',
   vRead:'Keer gelees',vRecency:'Laas gelees',vVerses:'Versetal',vBinary:'Gelees',
   lgWeek:'week',lgMonth:'maand',lgQuarter:'kwartaal',lgYear:'jaar',lgNever:'nooit',lgShort:'kort',lgLong:'lank',lgUnread:'ongelees',lgRead:'gelees',
   timesRead:'\u00d7 gelees, laas ',notRead:'nog nie gelees nie',verses_:' verse',
@@ -1976,6 +1977,7 @@ $('#status').onclick=e=>{ const mk=e.target.closest('.mk'); if(mk){ regToggle(CU
 $('#status').onkeydown=e=>{ if(e.target.closest('.mk')) return; if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openNav(); } };
 function labelChrome(){ if(typeof updateTop==='function'&&CUR.G) updateTop(); $('#aa').title=L.settings; $('#aa').setAttribute('aria-label',L.settings); $('#findbtn').title=L.find; $('#findbtn').setAttribute('aria-label',L.find);
   $('#regbtn span').textContent=L.register; $('#regbtn').title=L.register;
+  $('#planbtn span').textContent=L.planner; $('#planbtn').title=L.planner;
   $('#libbtn span').textContent=L.library; $('#libbtn').title=L.library;
   $('#cmpbtn span').textContent=L.greekTexts; $('#cmpbtn').title=L.greekTextsTip;
   $('#home').title=L.home; $('#home').setAttribute('aria-label',L.home);
@@ -2061,8 +2063,11 @@ function buildShelf(fit=1){
   shelf.querySelector('.shelfnote').innerHTML=esc(L.shelfHint)+'<br>'+(REG?esc(L.regFrom)
     :esc(L.noReg)+' <button type="button" data-act="loadreg">'+esc(L.loadReg)+'</button>');
 }
+/* The planner's button shows only on a device linked to Google Drive that has synced at least once (the app's Google
+   project is in testing, so only its testers can link): the same rule as the link tools. */
+function planLinked(){ try{ return typeof GDrive!=='undefined'&&GDrive.on()&&!!GDrive.last('bybel-notas.json'); }catch(e){ return false; } }
 function chromeForShelf(on){
-  $('#home').hidden=on; $('#bookbtn').hidden=on; $('#trbtn').hidden=on; document.body.classList.toggle('shelf',on); if(on) $('#trmenu').classList.remove('on'); $('#resume').hidden=!on; $('#regbtn').hidden=!on; $('#libbtn').hidden=!on||!'boeke.html'; $('#cmpbtn').hidden=!on||!'tekste.html';
+  $('#home').hidden=on; $('#bookbtn').hidden=on; $('#trbtn').hidden=on; document.body.classList.toggle('shelf',on); if(on) $('#trmenu').classList.remove('on'); $('#resume').hidden=!on; $('#regbtn').hidden=!on; $('#planbtn').hidden=!on||!planLinked(); $('#libbtn').hidden=!on||!'boeke.html'; $('#cmpbtn').hidden=!on||!'tekste.html';
   if(on){ $('#back').hidden=true; const v=CUR.V[firstOnPage(CUR.spread*CUR.G.ppv)];
           $('#resume').textContent=L.resume+' \u00b7 '+bookName(CUR.b)+(v?' '+v.c:''); }
   else updateBack();
@@ -2398,6 +2403,7 @@ function mergeNotesData(p){ let n=0;
         for(const k in p.register.log){ const cur=reg.log[k]||[], all=[...new Set([...cur,...p.register.log[k]])].sort(); n+=all.length-cur.length; reg.log[k]=all; }
         if(!Object.keys(reg.set||{}).length&&p.register.set) reg.set=p.register.set;
         try{ localStorage.setItem('bybel-leesregister-v1',JSON.stringify(reg)); }catch(x){} if(shelfOpen()) buildShelf(); }
+      if(p.planner) n+=mergePlanner(p.planner);   // the planner (beplanner.html): per record the later change wins
       const ln=p.links?mergeLinks(p.links):0; n+=ln;   // the Strong's link corrections and approvals
       const tn=p.topics?mergeTopics(p.topics):0; n+=tn; if(tn) try{ tRedraw(); }catch(x){}
       saveNotes(); saveMarks(); renderNotes(true); if((p.marks||p.palaces||ln)&&CUR.b>=0){ alignDirty=false; relayout(true); }
@@ -4222,9 +4228,21 @@ function driveHTML(){
        :'<button type="button" class="drmain" data-drv="connect">'+esc(L.drConnect)+'</button>')+
     '</div><p class="drst">'+esc(last?L.drLast.replace('{t}',driveWhen(last)):'')+'</p><a href="privacy.html" target="_blank" rel="noopener">'+esc(L.drPrivacy)+'</a> \u00b7 <a href="terms.html" target="_blank" rel="noopener">'+esc(L.drTerms)+'</a></div>';
 }
+/* The planner (beplanner.html) travels in the same Drive file. Its settings stay on the device; each record carries t,
+   the time it last changed (a removed one stays as {del:1,t}), and the later of two copies wins. */
+const PLANKEY='bybel-beplanner-v1';
+function plannerData(){ try{ const p=JSON.parse(localStorage.getItem(PLANKEY)||'null'); if(!p) return null;
+  return {v:1,days:p.days||{},studies:p.studies||{},tasks:p.tasks||{},time:p.time||{},clients:p.clients||null}; }catch(e){ return null; } }
+function mergePlanner(inc){ let n=0, cur={v:1,days:{},studies:{},tasks:{},time:{},clients:null,set:{}};
+  try{ Object.assign(cur,JSON.parse(localStorage.getItem(PLANKEY)||'{}')); }catch(e){}
+  for(const m of ['days','studies','tasks','time']){ cur[m]=cur[m]||{};
+    for(const k in inc[m]||{}){ const a=cur[m][k], b=inc[m][k]; if(!a||(b.t||0)>(a.t||0)){ cur[m][k]=b; n++; } } }
+  if(inc.clients&&(!cur.clients||(inc.clients.t||0)>(cur.clients.t||0))) cur.clients=inc.clients;
+  try{ localStorage.setItem(PLANKEY,JSON.stringify(cur)); }catch(e){}
+  return n; }
 function notesData(){ saveNotes();
   let reg=null; try{ reg=JSON.parse(localStorage.getItem('bybel-leesregister-v1')||'null'); }catch(e){}
-  return JSON.parse(JSON.stringify({app:'bybel-notas',v:5,saved:todayISO(),notes:NOTES,sermons:SERM,marks:MARKS,palaces:PAL,questions:QS,register:reg,links:{fix:FIX,apr:APR,t:FIXT},topics:TOP},packInk)); }
+  return JSON.parse(JSON.stringify({app:'bybel-notas',v:5,saved:todayISO(),notes:NOTES,sermons:SERM,marks:MARKS,palaces:PAL,questions:QS,register:reg,planner:plannerData(),links:{fix:FIX,apr:APR,t:FIXT},topics:TOP},packInk)); }
 async function driveSync(){
   const stEl=setEl.querySelector('.drst'), say=s=>{ if(stEl) stEl.textContent=s; };
   say(L.drBusy);
@@ -4265,7 +4283,8 @@ textEdits();
    once. The app's Google project is in testing, so only accounts added as its testers can sign in. Everyone else
    sees the links, with their notice, but not the tools to change them. Disconnecting hides the tools again. */
 function linkEditor(){ return hasDrive()&&GDrive.on()&&!!GDrive.last(DRIVE_FILE); }
-function setLinkEditor(){ document.body.classList.toggle('lk',linkEditor()); }
+function setLinkEditor(){ document.body.classList.toggle('lk',linkEditor());
+  const pb=document.getElementById('planbtn'); if(pb&&document.body.classList.contains('shelf')) pb.hidden=!planLinked(); }
 setLinkEditor();
 setEl.addEventListener('click',async e=>{ const b=e.target.closest('[data-drv]'); if(!b) return; e.stopPropagation();
   if(b.dataset.drv==='connect'){ try{ await GDrive.connect(); await driveSync(); }catch(x){ const s=setEl.querySelector('.drst'); if(s) s.textContent=driveErr(x); } }
