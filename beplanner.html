@@ -458,6 +458,7 @@ function load(){
     if(p&&p.clients&&Array.isArray(p.clients.list)) S.clients=p.clients;
     if(p&&p.set) Object.assign(S.set,p.set);
   }catch(e){ console.warn('planner data unreadable',e); }
+  if(oneRunning(S.time)) save();
 }
 let warned=false;
 function save(){
@@ -489,7 +490,29 @@ function planFor(d){
     slots:[g[2],g[3]].map((r,i)=>({key:r+'|'+cyc+'.'+wk,role:r,time:i,n:wk}))};
 }
 const dayRec=d=>S.days[d]||{mode:'gewoon',b:{},m:{}};
-function setDay(d,fn){ const r=JSON.parse(JSON.stringify(dayRec(d))); fn(r); r.t=now(); S.days[d]=r; save(); }
+/* A day's ticks are kept field by field: ft holds, per field, when it last changed. When two copies of a day meet
+   (Drive sync, backup), each field takes the value that changed last, so a prayer ticked on the phone and a psalm
+   ticked on the computer before a sync are both kept. A record from before this (no ft) counts its t for every field; a field a record has never had counts 0.
+   The same mergeDay is in index.html (mergePlanner); keep the two alike. */
+const DAY_FIELDS=['mode','b.w','b.g','b.p','m.w','m.g','m.s'];
+const fget=(r,f)=>{ const [a,b]=f.split('.'); return b?(r[a]||{})[b]:r[a]; };
+const fset=(r,f,v)=>{ const [a,b]=f.split('.'); if(b){ r[a]=r[a]||{}; if(v===undefined) delete r[a][b]; else r[a][b]=v; } else if(v!==undefined) r[a]=v; };
+function mergeDay(a,b){
+  if(!a) return b; if(!b) return a;
+  const tm=(r,f)=>r.ft?(r.ft[f]||0):(r.t||0), out={mode:'gewoon',b:{},m:{},ft:{}};
+  for(const f of DAY_FIELDS){ const ta=tm(a,f), tb=tm(b,f); fset(out,f,fget(tb>ta?b:a,f)); out.ft[f]=Math.max(ta,tb); }
+  out.t=Math.max(a.t||0,b.t||0); return out;
+}
+function setDay(d,fn){ const old=dayRec(d), r=JSON.parse(JSON.stringify(old)); fn(r); const t=now(); r.ft=old.ft?Object.assign({},old.ft):{}; if(!old.ft&&S.days[d]) for(const f of DAY_FIELDS) if(fget(old,f)!==undefined) r.ft[f]=old.t||0;
+  for(const f of DAY_FIELDS) if(fget(old,f)!==fget(r,f)) r.ft[f]=t;
+  r.t=t; S.days[d]=r; save(); }
+/* Only one timer runs: if copies from two devices each have one running (each started before a sync), every running
+   entry but the latest ends when the next one began. The same oneRunning is in index.html. */
+function oneRunning(time){
+  const run=Object.entries(time).filter(([,e])=>e&&!e.del&&e.b&&!e.e).sort((x,y)=>x[1].b.localeCompare(y[1].b)); let n=0;
+  for(let i=0;i<run.length-1;i++){ const [id,e]=run[i]; time[id]=Object.assign({},e,{e:run[i+1][1].b,t:Date.now()}); n++; }
+  return n;
+}
 const woordDone=d=>!!(dayRec(d).b.w||regOn(d));
 function faithful(d){ const r=dayRec(d), w=woordDone(d)||r.m.w;
   return !!(w&&(r.b.g||(r.m.g&&r.m.s))); }
@@ -641,10 +664,11 @@ function renderTime(){
   $('pTime').innerHTML=h;
 }
 function csvExport(){
-  const q=v=>{ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  // text starting with = + - @ (or a tab) would be run by Excel as a formula: it gets a leading apostrophe
+  const q=(v,text)=>{ v=String(v==null?'':v); if(text&&/^[=+\-@\t\r]/.test(v)) v="'"+v; return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
   const list=entries().filter(e=>e.e).filter(e=>{ const x=dateOf(e.b); return x>=TF.from&&x<=TF.to&&(!TF.role||e.r===TF.role)&&(!TF.client||e.c===TF.client); })
     .sort((a,b)=>a.b.localeCompare(b.b));
-  const rows=[L.csvHead].concat(list.map(e=>[dateOf(e.b),timeOf(e.b),timeOf(e.e),mins(e),rName(e.r),e.c||'',e.p||'',e.n||''].map(q).join(',')));
+  const rows=[L.csvHead].concat(list.map(e=>[dateOf(e.b),timeOf(e.b),timeOf(e.e),mins(e)].map(v=>q(v)).concat([rName(e.r),e.c||'',e.p||'',e.n||''].map(v=>q(v,true))).join(',')));
   const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='tyd-'+TF.from+'-'+TF.to+'.csv'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
@@ -800,8 +824,10 @@ $('file').onchange=e=>{ const f=e.target.files[0]; if(!f) return; const rd=new F
   rd.readAsText(f); };
 // another copy merged into this one: per record, the later change wins (the same rule the Bible's Drive sync uses)
 function merge(inc){ let n=0;
-  for(const m of ['days','studies','tasks','time']) for(const k in inc[m]||{}){ const a=S[m][k], b=inc[m][k]; if(!a||(b.t||0)>(a.t||0)){ S[m][k]=b; n++; } }
+  for(const k in inc.days||{}){ const a=S.days[k], m=mergeDay(a,inc.days[k]); if(JSON.stringify(m)!==JSON.stringify(a)){ S.days[k]=m; n++; } }
+  for(const m of ['studies','tasks','time']) for(const k in inc[m]||{}){ const a=S[m][k], b=inc[m][k]; if(!a||(b.t||0)>(a.t||0)){ S[m][k]=b; n++; } }
   if(inc.clients&&(inc.clients.t||0)>(S.clients.t||0)) S.clients=inc.clients;
+  oneRunning(S.time);
   return n; }
 
 /* keys: one letter per action, so a mouse button or the Actions Ring can send it */

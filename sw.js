@@ -22,6 +22,14 @@ self.addEventListener('activate', e => {
     .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+// a fixed file is kept only if it is the real thing: a data file must be JSON, a font must not be a web page (a
+// mobile-data or login page, or a server's error page sent with status 200, would otherwise be kept for good)
+async function genuine(url, res) {
+  const type = res.headers.get('content-type') || '';
+  if (/text\/html/i.test(type)) return false;
+  if (/\.json$/.test(url.pathname)) { try { const c = (await res.text()).trimStart()[0]; return c === '{' || c === '['; } catch (e) { return false; } }
+  return true;
+}
 const stamp = r => r && (r.headers.get('etag') || r.headers.get('last-modified'));
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -31,7 +39,7 @@ self.addEventListener('fetch', e => {
     if (FIXED.test(url.pathname)) {
       if (kept) return kept;
       const res = await fetch(req);
-      if (res.ok) await cache.put(req, res.clone());
+      if (res.ok && await genuine(url, res.clone())) await cache.put(req, res.clone());
       return res;
     }
     const ask = req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache' }) : fetch(req, { cache: 'no-cache' });

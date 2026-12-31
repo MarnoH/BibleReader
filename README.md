@@ -64,6 +64,9 @@ home.html, privacy.html, terms.html, page.css   the app's homepage, privacy poli
 
 A phone downloads the program, the numbering and the AOV when it is installed. Another translation or the
 cross-references are downloaded the first time they are chosen, and kept on the phone after that.
+If a kept file cannot be read (for instance a mobile-data or login page that arrived in its place), the app deletes it
+and fetches it fresh once; the offline copy only keeps a data file that really is JSON. If it still fails, the message
+says why (no connection, an error from the site such as 404, or not the Bible file).
 
 ## The planner (beplanner.html)
 
