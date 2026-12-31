@@ -2909,7 +2909,7 @@ function swapsFor(t,r){
   for(let w=0;w<tks.length;w++){ if(tks[w]==='-'||tks[w]==='+') continue;
     const gr=groupAt(t,r,w); if(!gr) continue;
     if(!(WORDS.here[hereKey(t,r,gr.g)]||WORDS.always[gr.key])) continue;
-    out.push({g:gr.g,e:gr.e,ord:origOrd(t,r,gr),...origText(r,gr)}); w=gr.e; }
+    out.push({g:gr.g,e:gr.e,ord:origOrd(t,r,gr),...origText(t,r,gr)}); w=gr.e; }
   return out.length?out:null;
 }
 const FKEY='bybel-koppel-v1'; let FIX={};
@@ -2938,7 +2938,7 @@ function kjvLink(r,gr){
   if(gr.link) return gr.link;
   const k=r+':'+gr.g; if(k in FIX) return FIX[k]?Object.assign({fixed:true},FIX[k]):null;
   const heb=r<D.bs[39], num=gr.key.slice(1), tk=SG.kjv[r].split(' ');
-  let occ=0; for(let i=0;i<gr.g;i++){ const t=tk[i]; if(t!=='-'&&t!=='+'&&t.split('/')[0].split(',').some(n=>numMatch(heb,n,num))) occ++; }
+  let occ=0; for(let i=0;i<gr.g&&i<tk.length;i++){ const t=tk[i]; if(t!=='-'&&t!=='+'&&t.split('/')[0].split(',').some(n=>numMatch(heb,n,num))) occ++; }
   for(const rr of [r,r-1,r+1]){ if(rr<0||rr>=N||(rr<D.bs[39])!==heb) continue;
     const hits=srcWords(rr).map((w,j)=>w.nums.some(n=>numMatch(heb,n,num))?j:-1).filter(j=>j>=0);
     if(hits.length) return {rr,j:hits[Math.min(rr===r?occ:0,hits.length-1)]}; }
@@ -2964,10 +2964,12 @@ function origOrd(t,r,gr){
   if(t==='bsb'&&gr.si!=null) return gr.src*1000+gr.si;
   return r*1000+gr.g;
 }
-function origText(r,gr){
+// t: the translation the word is in. Only a KJV word is looked up through the KJV's links; a BSB or AOV word without
+// its own original form shows the dictionary word (the KJV's word numbers do not count the BSB's or AOV's words).
+function origText(t,r,gr){
   if(S.swapAs==='num') return {text:gr.key,lang:'en'};
   if(gr.form) return {text:gr.form,lang:gr.pre==='H'?'he':'grc'};
-  const o=kjvOrig(r,gr); if(o) return {text:o.form,lang:gr.pre==='H'?'he':'grc'};
+  const o=t==='kjv'?kjvOrig(r,gr):null; if(o) return {text:o.form,lang:gr.pre==='H'?'he':'grc'};
   const d=SG.dict&&SG.dict[gr.key]; return {text:d?d[0]:gr.key,lang:gr.pre==='H'?'he':'grc'};
 }
 // a word number on the page, counted as the source text counts it (a shown original word stands for its whole phrase)
