@@ -633,6 +633,10 @@ body.phone .nbody{padding:10px 10px 16px}
 .orw .orp{border:0}
 .orw{unicode-bidi:isolate;border-bottom:1.5px dotted color-mix(in srgb,var(--rubric) 70%,transparent);color:color-mix(in srgb,var(--ink) 80%,var(--rubric))}
 .orw:lang(he){font-size:1.12em}
+/* a glance at the translation as it stands: while held, the original words step aside for the translation's own */
+.trw{display:none}
+body.peek .trw{display:inline;background:color-mix(in srgb,var(--rubric) 10%,transparent);border-radius:2px}
+body.peek .orw{display:none}
 body.sg #flow .rw{cursor:help}
 .sgb{padding:6px 8px 8px;border-top:1px solid var(--line)}
 .sgb:first-of-type{border-top:0}
@@ -1483,7 +1487,8 @@ function rowHTML(t,r,xs){
       let seg;
       if(sc[i]>=0){ const ru=runs[sc[i]]; if(done.has(sc[i])){ i=j; continue; } done.add(sc[i]); const g0=sw[ru.parts[0]];
         seg=ru.parts.length===1?'<span class="orw" data-g="'+g0.g+'" lang="'+g0.lang+'"'+(g0.lang==='he'?' dir="rtl"':'')+'>'+esc(g0.text)+'</span>'
-          :'<span class="orw orun" lang="'+g0.lang+'"'+(g0.lang==='he'?' dir="rtl"':'')+'>'+ru.parts.map(k=>'<span class="orp" data-g="'+sw[k].g+'">'+esc(sw[k].text)+'</span>').join(' ')+'</span>'; }
+          :'<span class="orw orun" lang="'+g0.lang+'"'+(g0.lang==='he'?' dir="rtl"':'')+'>'+ru.parts.map(k=>'<span class="orp" data-g="'+sw[k].g+'">'+esc(sw[k].text)+'</span>').join(' ')+'</span>';
+        seg+='<span class="trw">'+fmt(t,s.slice(ru.a,ru.z),false)+'</span>'; }
       else seg=fmt(t,s.slice(i,j),false);
       if(pz&&sc[i]<0&&(zk[i]||zl[i])) seg='<span class="pz'+(zk[i]?' pz-'+zk[i]:'')+'"'+(zl[i]&&wst[i]?' data-l="'+zl[i]+'"':'')+'>'+seg+'</span>';
       if(pal&&sc[i]<0&&(wk[i]||wp[i]>=0)){ const cl=[]; if(wk[i]) cl.push('kw'); if(wp[i]>=0){ cl.push('pw',wf[i]===1?'pf':'pr'); if(wp[i]<PR.n) cl.push('on'); }
@@ -2817,11 +2822,29 @@ function endGrab(){
 notesEl.querySelector('.ngrab').addEventListener('pointerdown',startGrab);
 notesEl.querySelector('.nhead').addEventListener('pointerdown',startGrab);
 
+/* ---------------- a glance at the plain translation ----------------
+   While the right mouse button is held on the page, the O key is held, or two fingers rest on the page (phone), the
+   original words shown in place of the translation's (Strong's, "show here / always") step aside and the translation's
+   own words show; let go and they come back. Nothing is changed or saved. */
+let peekOn=false, peekUsed=false;
+function peek(on){ if(on===peekOn) return; peekOn=on; document.body.classList.toggle('peek',on); if(on){ peekUsed=true; clearTimeout(PICK.hold); PICK.drag=false; } }
+const hasSwaps=()=>!!flow.querySelector('.trw');
+book.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&e.button===2&&hasSwaps()){ peek(true); } });
+addEventListener('pointerup',e=>{ if(e.pointerType==='mouse'&&peekOn) peek(false); });
+book.addEventListener('contextmenu',e=>{ if(peekOn||peekUsed||hasSwaps()){ e.preventDefault(); peekUsed=false; } });
+book.addEventListener('touchstart',e=>{ if(e.touches.length>=2&&hasSwaps()){ e.preventDefault(); peek(true); } },{passive:false});
+book.addEventListener('touchend',e=>{ if(peekOn&&e.touches.length<2) peek(false); });
+book.addEventListener('touchcancel',()=>peek(false));
+addEventListener('keydown',e=>{ if((e.key==='o'||e.key==='O')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target.closest&&e.target.closest('textarea,input,select,[contenteditable]'))&&hasSwaps()) peek(true); });
+addEventListener('keyup',e=>{ if(e.key==='o'||e.key==='O') peek(false); });
+addEventListener('blur',()=>peek(false));
+
 /* ---------------- turning pages ---------------- */
 let downX=0,downY=0,swiped=false;
 book.addEventListener('pointerdown',e=>{ downX=e.clientX; downY=e.clientY; swiped=false; });
 book.addEventListener('pointerup',e=>{
   if(e.pointerType!=='touch'||PICK.range) return;
+  if(peekOn||peekUsed){ if(!peekOn) peekUsed=false; swiped=true; return; }
   const dx=e.clientX-downX, dy=e.clientY-downY;
   if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){ swiped=true; dx<0?next():prev(); }
 });

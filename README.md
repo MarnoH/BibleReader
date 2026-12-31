@@ -269,6 +269,11 @@ last thing done, typed or drawn. A note keeps its plain text as well, for search
 nearly to the top (and down again). *Notes open (phone)* in the settings chooses how far the sheet opens: half, nearly
 full, or as it was left.
 
+**A glance at the plain translation:** where original words are shown in place of the translation's (Strong's,
+*show here* / *always*), hold the right mouse button on the page, hold the **O** key, or rest two fingers on the page
+(phone): the translation's own words show, faintly shaded, for as long as you hold; let go and the original words come
+back. Nothing changes; the text may run a line or two differently on the page while you look.
+
 **Copying a verse:** tap its small verse number (or the large chapter number, for verse 1). The verse is copied in the
 translation it is printed in, beside it its reference in that translation's own book name and numbering and the
 translation's name, e.g. "Johannes 3:16 (AOV)". Side by side, the number on each side copies that side's verse.
