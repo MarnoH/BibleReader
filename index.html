@@ -634,9 +634,8 @@ body.phone .nbody{padding:10px 10px 16px}
 .orw{unicode-bidi:isolate;border-bottom:1.5px dotted color-mix(in srgb,var(--rubric) 70%,transparent);color:color-mix(in srgb,var(--ink) 80%,var(--rubric))}
 .orw:lang(he){font-size:1.12em}
 /* a glance at the translation as it stands: while held, the original words step aside for the translation's own */
-.trw{display:none}
-body.peek .trw{display:inline;background:color-mix(in srgb,var(--rubric) 10%,transparent);border-radius:2px}
-body.peek .orw{display:none}
+body.peek .swp>.orw{display:none}
+body.peek .swp::after{content:attr(data-tr);background:color-mix(in srgb,var(--rubric) 10%,transparent);border-radius:2px}
 body.sg #flow .rw{cursor:help}
 .sgb{padding:6px 8px 8px;border-top:1px solid var(--line)}
 .sgb:first-of-type{border-top:0}
@@ -1488,7 +1487,8 @@ function rowHTML(t,r,xs){
       if(sc[i]>=0){ const ru=runs[sc[i]]; if(done.has(sc[i])){ i=j; continue; } done.add(sc[i]); const g0=sw[ru.parts[0]];
         seg=ru.parts.length===1?'<span class="orw" data-g="'+g0.g+'" lang="'+g0.lang+'"'+(g0.lang==='he'?' dir="rtl"':'')+'>'+esc(g0.text)+'</span>'
           :'<span class="orw orun" lang="'+g0.lang+'"'+(g0.lang==='he'?' dir="rtl"':'')+'>'+ru.parts.map(k=>'<span class="orp" data-g="'+sw[k].g+'">'+esc(sw[k].text)+'</span>').join(' ')+'</span>';
-        seg+='<span class="trw">'+fmt(t,s.slice(ru.a,ru.z),false)+'</span>'; }
+        // the translation's own words ride along in an attribute (not as text, so word counting is untouched), for the glance
+        seg='<span class="swp" data-tr="'+escA(s.slice(ru.a,ru.z).replace(/[\[\]]/g,''))+'">'+seg+'</span>'; }
       else seg=fmt(t,s.slice(i,j),false);
       if(pz&&sc[i]<0&&(zk[i]||zl[i])) seg='<span class="pz'+(zk[i]?' pz-'+zk[i]:'')+'"'+(zl[i]&&wst[i]?' data-l="'+zl[i]+'"':'')+'>'+seg+'</span>';
       if(pal&&sc[i]<0&&(wk[i]||wp[i]>=0)){ const cl=[]; if(wk[i]) cl.push('kw'); if(wp[i]>=0){ cl.push('pw',wf[i]===1?'pf':'pr'); if(wp[i]<PR.n) cl.push('on'); }
@@ -2828,7 +2828,7 @@ notesEl.querySelector('.nhead').addEventListener('pointerdown',startGrab);
    own words show; let go and they come back. Nothing is changed or saved. */
 let peekOn=false, peekUsed=false;
 function peek(on){ if(on===peekOn) return; peekOn=on; document.body.classList.toggle('peek',on); if(on){ peekUsed=true; clearTimeout(PICK.hold); PICK.drag=false; } }
-const hasSwaps=()=>!!flow.querySelector('.trw');
+const hasSwaps=()=>!!flow.querySelector('.swp');
 book.addEventListener('pointerdown',e=>{ if(e.pointerType==='mouse'&&e.button===2&&hasSwaps()){ peek(true); } });
 addEventListener('pointerup',e=>{ if(e.pointerType==='mouse'&&peekOn) peek(false); });
 book.addEventListener('contextmenu',e=>{ if(peekOn||peekUsed||hasSwaps()){ e.preventDefault(); peekUsed=false; } });
